@@ -96,6 +96,12 @@ export function extractEnergies(parsed, { energyColumn, unit, eventColumn = null
   if (col.vector) throw new Geant4FormatError(`La columna «${col.name}» es vectorial: no se puede usar como energía por evento.`);
   const f = ENERGY_UNITS[unit];
   if (!f) throw new Geant4FormatError(`Unidad de energía no válida: ${unit}. Admitidas: ${Object.keys(ENERGY_UNITS).join(", ")}.`);
+  if (eventColumn !== null && eventColumn !== undefined) {
+    if (!parsed.columns[eventColumn]) throw new Geant4FormatError("Columna de evento no válida.");
+    if (eventColumn === energyColumn) throw new Geant4FormatError("La columna de evento y la de energía depositada deben ser distintas.");
+    const emptyEventRow = parsed.rows.findIndex(row => !String(row[eventColumn] ?? "").trim());
+    if (emptyEventRow >= 0) throw new Geant4FormatError(`Identificador de evento vacío en la fila de datos ${emptyEventRow + 1}. No se pueden agregar pasos sin un Event ID.`);
+  }
   const raw = [];
   for (let r = 0; r < parsed.rows.length; r++) {
     const s = parsed.rows[r][energyColumn].trim();
