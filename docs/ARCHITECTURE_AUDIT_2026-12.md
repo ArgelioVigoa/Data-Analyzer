@@ -24,7 +24,7 @@ La auditoría se ha centrado en errores verificables y correcciones de bajo ries
 | ARC-07 | Media | El gráfico depende de Plotly servido desde CDN; los cálculos pueden ejecutarse sin conexión, pero no el renderizado. | Documentado como dependencia externa pendiente de adaptador/estrategia de empaquetado. |
 | ARC-08 | Media | `DataSourceManager` conserva conjuntos solo en memoria y el estado de análisis no es un proyecto persistente reproducible tras recargar. | Documentado como decisión pendiente; no se introduce persistencia prematura antes de definir el contrato de proyecto. |
 | ARC-09 | Media | El contrato canónico está especializado en una energía por evento y no representa aún peso estadístico, detector, geometría ni múltiples magnitudes. | Se mantiene explícitamente limitado al caso de uso actual; ampliar el esquema requiere versionado y migración deliberados. |
-| ARC-10 | Baja | La verificación de sintaxis del paquete cubre solo una lista parcial de módulos. | Pendiente de ampliar el script de comprobación a todos los módulos fuente. |
+| ARC-10 | Baja | La verificación de sintaxis del paquete cubría solo una lista parcial de módulos. | Corregido: `npm run check` recorre ahora todos los archivos JavaScript de `src/` y `assets/`. |
 
 ## Correcciones aplicadas en esta iteración
 
@@ -77,4 +77,4 @@ La arquitectura no debe marcarse como «finalizada» solo porque los módulos ex
 
 ## Estado de verificación
 
-Las modificaciones de esta iteración se han subido a la rama de desarrollo. La ejecución de CI y la publicación deben verificarse en GitHub Actions antes de considerar validadas las correcciones. No se ha modificado `main`.
+Durante la primera ejecución, CI detectó un cierre de paréntesis incorrecto en el nuevo panel y dos fixtures de prueba con saltos de línea mal escapados. Ambos problemas se corrigieron en commits posteriores; el nuevo CI se está ejecutando sobre el último commit. Las modificaciones se han subido a la rama de desarrollo. La publicación debe verificarse en GitHub Actions antes de considerar desplegada la interfaz. No se ha modificado `main`.
