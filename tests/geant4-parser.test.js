@@ -48,10 +48,10 @@ test("vector columns cannot be used as energy", () => {
 test("CRLF files and BOM are accepted", () => assert.equal(parseGeant4("\uFEFFEdep\r\n1\r\n2\r\n").rows.length, 2));
 
 test("event identifier cannot be the same column as deposited energy", () => {
-  const p = parseGeant4("Edep\\n1\\n2\\n");
+  const p = parseGeant4("Edep\n1\n2\n");
   assert.throws(() => extractEnergies(p, { energyColumn: 0, eventColumn: 0, unit: "MeV" }), /deben ser distintas/);
 });
 test("empty event identifiers are rejected before aggregation", () => {
-  const p = parseGeant4("EventID,Edep\\n0,1\\n,2\\n");
+  const p = parseGeant4("EventID,Edep\n0,1\n,2\n");
   assert.throws(() => extractEnergies(p, { energyColumn: 1, eventColumn: 0, unit: "MeV" }), /Identificador de evento vacío/);
 });
