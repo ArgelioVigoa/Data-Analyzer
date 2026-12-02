@@ -39,13 +39,67 @@ export function mountGeant4Loader(parent, { onLoaded = () => {} } = {}) {
 }
 
 export function mountDemoPanel(parent, { onRun = () => {} } = {}) {
-  const box = el("div", { class: "nr-src", "data-testid": "src-demo" }), err = errBox(), inputs = {};
-  const fields = [["nEvents", "Eventos (neutrones primarios)", 1, 1e6, 1], ["energyMeV", "Energía del neutrón (MeV)", 0.01, 10, "any"], ["sigmaBarn", "σ n–p (barn)", 0.01, 100, "any"], ["thicknessCm", "Espesor de polietileno (cm)", 0.001, 100, "any"], ["densityGcm3", "Densidad (g/cm³)", 0.1, 3, "any"], ["seed", "Semilla", 0, 4294967295, 1]];
-  box.append(el("h4", { text: "Simulación demostrativa local" }), el("p", { class: "nr-model", text: MODEL.label }),
-    el("details", {}, el("summary", { text: "Hipótesis y límites del modelo" }), el("ul", {}, ...MODEL.assumptions.map(a => el("li", { text: a })), el("li", { text: MODEL.validity }))),
-    el("div", { class: "g3" }, ...fields.map(([k, t, mn, mx, st]) => { const i = el("input", { type: "number", id: `demo_${k}`, min: mn, max: mx, step: st, value: DEFAULTS[k] }); inputs[k] = i; return el("div", {}, el("label", { for: `demo_${k}`, text: t }), i); })),
-    err, el("button", { id: "demoRun", onclick: () => { try { show(err, null); const p = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, Number(i.value)])); onRun(dsm.fromDemo(p)); } catch (e) { show(err, e); } } }, "Ejecutar simulación demostrativa"),
-    el("p", { class: "mu", text: "El σ n–p por defecto es un valor redondeado de orden de magnitud para ~2–3 MeV; es un parámetro editable. Esta demostración ilustra el flujo de datos, no predice resultados cuantitativos." })); parent.append(box); return box;
+  const box = el("div", { class: "nr-src nr-demo-card", "data-testid": "src-demo" }), err = errBox(), inputs = {};
+  const fields = [
+    ["nEvents", "Eventos primarios", 1, 1e6, 1, "Número de historias de neutrones que se generan."],
+    ["energyMeV", "Energía inicial E₀ (MeV)", 0.01, 10, "any", "Energía de cada neutrón incidente; el modelo usa un haz monoenergético."],
+    ["sigmaBarn", "Sección eficaz n–p σ (barn)", 0.01, 100, "any", "Valor constante simplificado para la dispersión neutrón–protón."],
+    ["thicknessCm", "Espesor de la lámina (cm)", 0.001, 100, "any", "Distancia recorrida dentro de la lámina de polietileno."],
+    ["densityGcm3", "Densidad del polietileno (g/cm³)", 0.1, 3, "any", "Se usa para estimar la densidad de núcleos de hidrógeno."],
+    ["seed", "Semilla aleatoria", 0, 4294967295, 1, "Permite repetir exactamente la misma muestra pseudoaleatoria."]
+  ];
+  const intro = el("div", { class: "demo-intro" },
+    el("span", { class: "demo-kicker", text: "LABORATORIO DIDÁCTICO · MODELO LOCAL" }),
+    el("h4", { text: "Simulación demostrativa de transporte neutrónico" }),
+    el("p", { class: "mu", text: "Explora cómo una población de neutrones puede producir depósitos de energía en una lámina de polietileno. Ajusta los parámetros, ejecuta el modelo y analiza el conjunto de eventos resultante." }),
+    el("div", { class: "demo-notice", role: "note" },
+      el("strong", { text: "Importante: esto NO es GEANT4." }),
+      " Los datos se generan en el navegador mediante un modelo matemático simplificado y un generador pseudoaleatorio con semilla fija. No proceden de una medición, de un archivo GEANT4 ni de una simulación Monte Carlo completa de transporte."));
+  const context = el("div", { class: "demo-context-grid" },
+    el("article", { class: "demo-context-card" }, el("span", { class: "demo-step", text: "01 · SISTEMA" }), el("h5", { text: "Qué se representa" }), el("p", { text: "Neutrones monoenergéticos inciden perpendicularmente sobre una lámina de polietileno (CH₂)n. El modelo considera únicamente una dispersión elástica n–p." })),
+    el("article", { class: "demo-context-card" }, el("span", { class: "demo-step", text: "02 · INTERACCIÓN" }), el("h5", { text: "Cómo se genera E_dep" }), el("p", { text: "Cada neutrón interactúa con probabilidad P = 1 − exp(−Σt). Si interactúa, el protón de retroceso deposita localmente una energía muestreada entre 0 y E₀; si no, el depósito es cero." })),
+    el("article", { class: "demo-context-card" }, el("span", { class: "demo-step", text: "03 · ORIGEN" }), el("h5", { text: "De dónde salen los datos" }), el("p", { text: "Se calculan Σ y P a partir de densidad, espesor y sección eficaz introducidos. Después se generan N eventos pseudoaleatorios con la semilla indicada. El resultado es reproducible, pero solo ilustrativo." })));
+  const paramsTitle = el("div", { class: "demo-section-heading" }, el("h5", { text: "Parámetros de la simulación" }), el("p", { class: "mu", text: "Los valores iniciales son orientativos. Puedes modificarlos antes de ejecutar." }));
+  const grid = el("div", { class: "demo-parameter-grid" }, ...fields.map(([k, title, mn, mx, st, help]) => {
+    const input = el("input", { type: "number", id: `demo_${k}`, min: mn, max: mx, step: st, value: DEFAULTS[k], required: true });
+    inputs[k] = input;
+    return el("label", { class: "demo-field", for: `demo_${k}` },
+      el("span", { class: "demo-field-title", text: title }), input, el("small", { text: help }));
+  }));
+  const guide = el("details", { class: "demo-guide" },
+    el("summary", { text: "Guía de uso y ejemplo resuelto paso a paso" }),
+    el("div", { class: "demo-guide-content" },
+      el("h5", { text: "Cómo realizar el análisis" }),
+      el("ol", {},
+        el("li", { text: "Revisa el sistema físico y las hipótesis del modelo; recuerda que no sustituye una simulación GEANT4." }),
+        el("li", { text: "Define el número de eventos, la energía inicial y los parámetros de la lámina." }),
+        el("li", { text: "Mantén o cambia la semilla. La misma combinación de parámetros y semilla produce la misma muestra." }),
+        el("li", { text: "Pulsa «Generar datos y analizar». El conjunto se incorpora al modelo común de datos de Data Analyzer." }),
+        el("li", { text: "Interpreta el histograma y los indicadores. La fracción de interacción y la energía media incluyen los eventos con depósito cero; mediana, P95 e IQR se calculan sobre depósitos positivos." }),
+        el("li", { text: "Registra los parámetros y las limitaciones antes de exportar o comparar resultados." })),
+      el("div", { class: "demo-worked-example" },
+        el("span", { class: "demo-step", text: "EJEMPLO RESUELTO · DATOS DIDÁCTICOS, NO USADOS POR EL SIMULADOR" }),
+        el("h5", { text: "Calcular indicadores a partir de diez eventos" }),
+        el("p", { text: "Supongamos que un conjunto independiente contiene estos depósitos por evento (MeV): 0; 0; 0; 0,2; 0,4; 0,6; 0,8; 1,0; 0; 0." }),
+        el("p", { text: "Hay N = 10 eventos y k = 5 con depósito positivo. Por tanto, la fracción de interacción es f = k/N = 5/10 = 0,50 (50 %)." }),
+        el("p", { text: "La energía media por evento incluye los ceros: E_media = (0,2 + 0,4 + 0,6 + 0,8 + 1,0)/10 = 0,30 MeV." }),
+        el("p", { text: "Ordenando solo los depósitos positivos: 0,2; 0,4; 0,6; 0,8; 1,0 MeV. La mediana es 0,60 MeV; con cuantiles tipo 7, P95 = 0,96 MeV, Q1 = 0,40 MeV y Q3 = 0,80 MeV, de modo que IQR = 0,40 MeV." }),
+        el("p", { class: "demo-example-conclusion", text: "Interpretación: la mitad de los eventos no deposita energía; la energía media por neutrón primario es 0,30 MeV. Entre los eventos que sí depositan energía, el centro de la distribución es 0,60 MeV y el 95.º percentil es 0,96 MeV." }))),
+    el("details", { class: "demo-model-details" }, el("summary", { text: "Hipótesis, ecuaciones y límites físicos" }),
+      el("ul", {}, ...MODEL.assumptions.map(a => el("li", { text: a })), el("li", { text: MODEL.validity }))),
+    el("p", { class: "mu", text: "Ecuaciones del modelo: N_H = 2ρN_A/M_CH₂; Σ = N_Hσ_np; P = 1 − exp(−Σt). Si ocurre la interacción, E_dep = E₀U con U uniforme en [0,1]; si no ocurre, E_dep = 0." })));
+  const status = el("p", { class: "demo-status mu", role: "status", "aria-live": "polite", text: "Preparado. Aún no se han generado datos." });
+  const run = el("button", { id: "demoRun", class: "demo-run-button", onclick: () => {
+    try {
+      show(err, null);
+      const p = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, Number(i.value)]));
+      const ds = dsm.fromDemo(p);
+      onRun(ds);
+      status.textContent = `Datos generados: ${ds.nEvents.toLocaleString("es-ES")} eventos · semilla ${p.seed}. El conjunto ya está disponible para el panel de análisis.`;
+    } catch (e) { show(err, e); status.textContent = "No se generaron datos. Revisa los parámetros indicados."; }
+  } }, "▶ Generar datos y analizar");
+  box.append(intro, context, paramsTitle, grid, el("div", { class: "demo-actions" }, run, status), err, guide);
+  parent.append(box); return box;
 }
 
 export function mountManualTable(parent) {
