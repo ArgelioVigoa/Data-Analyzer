@@ -87,7 +87,7 @@ export function mountDemoPanel(parent, { onRun = () => {} } = {}) {
         el("p", { class: "demo-example-conclusion", text: "Interpretación: la mitad de los eventos no deposita energía; la energía media por neutrón primario es 0,30 MeV. Entre los eventos que sí depositan energía, el centro de la distribución es 0,60 MeV y el 95.º percentil es 0,96 MeV." }))),
     el("details", { class: "demo-model-details" }, el("summary", { text: "Hipótesis, ecuaciones y límites físicos" }),
       el("ul", {}, ...MODEL.assumptions.map(a => el("li", { text: a })), el("li", { text: MODEL.validity }))),
-    el("p", { class: "mu", text: "Ecuaciones del modelo: N_H = 2ρN_A/M_CH₂; Σ = N_Hσ_np; P = 1 − exp(−Σt). Si ocurre la interacción, E_dep = E₀U con U uniforme en [0,1]; si no ocurre, E_dep = 0." })));
+    el("p", { class: "mu", text: "Ecuaciones del modelo: N_H = 2ρN_A/M_CH₂; Σ = N_Hσ_np; P = 1 − exp(−Σt). Si ocurre la interacción, E_dep = E₀U con U uniforme en [0,1]; si no ocurre, E_dep = 0." }));
   const status = el("p", { class: "demo-status mu", role: "status", "aria-live": "polite", text: "Preparado. Aún no se han generado datos." });
   const run = el("button", { id: "demoRun", class: "demo-run-button", onclick: () => {
     try {
