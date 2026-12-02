@@ -1,0 +1,1 @@
+{"name":"data-analyzer","private":true,"version":"0.2.0","type":"module","scripts":{"test":"node --test","check":"node scripts/check-syntax.js"},"engines":{"node":">=18"}}
