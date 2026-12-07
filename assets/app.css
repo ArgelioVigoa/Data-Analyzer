@@ -176,3 +176,8 @@ main{margin-left:220px!important;max-width:none!important;padding:84px 28px 48px
 .demo-model-details{margin-top:12px;padding:10px;border:1px solid var(--bd);border-radius:8px}
 .demo-model-details ul{padding-left:20px;color:var(--mu)}
 @media(max-width:560px){.demo-actions{align-items:stretch}.demo-run-button{width:100%}.demo-context-grid{grid-template-columns:1fr}.demo-field{padding:9px}}
+
+
+/* Presentación tipográfica de ecuaciones científicas (MathJax/TeX). */
+.math-inline{display:inline-block;vertical-align:baseline;color:#e8f8ff;padding:0 2px}.math-block{display:block;overflow-x:auto;text-align:center;margin:10px 0;padding:10px 12px;border:1px solid rgba(0,229,255,.18);border-radius:8px;background:rgba(0,229,255,.035);color:#f1f7ff;font-size:1.04rem}.demo-equations{margin-top:12px;padding:12px;border:1px solid rgba(0,229,255,.2);border-radius:10px;background:rgba(0,0,0,.12)}.demo-equations h5{margin:0 0 8px;color:#fff}.demo-equations .math-block{margin:8px 0}.demo-worked-example mjx-container,.demo-context-card mjx-container{color:#e8f8ff}
+@media(max-width:560px){.math-block{font-size:.94rem;padding:8px 5px}.math-block mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}}
