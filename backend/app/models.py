@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import DateTime, ForeignKey, Integer, String, JSON
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .database import Base
 
@@ -17,6 +17,7 @@ class User(Base):
     comparisons = relationship("Comparison", back_populates="owner", cascade="all, delete-orphan")
     ai_conversations = relationship("AIConversation", back_populates="owner", cascade="all, delete-orphan")
     analysis_records = relationship("AnalysisRecord", back_populates="owner", cascade="all, delete-orphan")
+    computation_jobs = relationship("ComputationJob", back_populates="owner", cascade="all, delete-orphan")
 
 class Dataset(Base):
     __tablename__ = "datasets"
@@ -69,3 +70,20 @@ class AnalysisRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     owner = relationship("User", back_populates="analysis_records")
 
+
+
+class ComputationJob(Base):
+    """Persistent queue entry for bounded scientific work executed by a worker."""
+    __tablename__ = "computation_jobs"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    job_type: Mapped[str] = mapped_column(String(60), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="queued", index=True)
+    payload: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    owner = relationship("User", back_populates="computation_jobs")
