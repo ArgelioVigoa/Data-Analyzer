@@ -1,7 +1,7 @@
 /** Builds a Plotly figure specification from an analysis result. Pure (no DOM): easy to test and to render anywhere. */
 export const AXES = Object.freeze({
-  x: { title: "Energía depositada por evento, E<sub>dep</sub> (MeV)", unit: "MeV" },
-  y: { title: "Densidad de eventos, (1/N)·dN/dE (MeV⁻¹)", unit: "MeV⁻¹" }
+  x: { title: "Energía depositada por evento, $E_{\\mathrm{dep}}$ (MeV)", unit: "MeV" },
+  y: { title: "Densidad de eventos, $\\\frac{1}{N}\\frac{dN}{dE}$ (MeV$^{-1}$)", unit: "MeV⁻¹" }
 });
 const C = { bar: "#00e5ff", edge: "#7fefff", text: "#e0e0ff", grid: "rgba(160,170,220,.22)", axis: "#a3abd0", median: "#ff9f43", p95: "#ff6b8a" };
 const fmt = x => (x == null ? "n/d" : (x !== 0 && (Math.abs(x) >= 1e4 || Math.abs(x) < 1e-3) ? x.toExponential(3) : String(+x.toPrecision(4))));
@@ -23,7 +23,7 @@ export function buildFigure(result, { showStats = true, title = "Energía deposi
   const h = result.histogram, logx = h.scale === "log";
   const centres = h.counts.map((_, i) => (logx ? Math.sqrt(h.edges[i] * h.edges[i + 1]) : (h.edges[i] + h.edges[i + 1]) / 2));
   const widths = h.counts.map((_, i) => h.edges[i + 1] - h.edges[i]);
-  const hover = "E ≈ %{x:.4g} MeV<br>(1/N)dN/dE = %{y:.4g} MeV⁻¹<br>cuentas = %{customdata}<extra></extra>";
+  const hover = "$E_{\\mathrm{dep}}$ ≈ %{x:.4g} MeV<br>$\\frac{1}{N}\\frac{dN}{dE}$ = %{y:.4g} MeV$^{-1}$<br>cuentas = %{customdata}<extra></extra>";
   // Linear bins: bars. Log bins: a step outline (bars with `width` are wrong on a log axis) plus an invisible hover layer.
   const stepX = [], stepY = [];
   h.counts.forEach((_, i) => { stepX.push(h.edges[i], h.edges[i + 1]); stepY.push(h.density[i], h.density[i]); });
