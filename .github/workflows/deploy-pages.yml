@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - architecture/modular-refactor
+      - feature/manual-analysis
   workflow_dispatch:
 
 permissions:
