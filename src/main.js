@@ -7,9 +7,12 @@ import {DataAnalyzerUI} from "./ui/analysis-ui.js";
 import {dataSourceManager} from "./data/data-source-manager.js";
 import {runAnalysis} from "./analysis/neutron-service.js";
 import {AICore} from "./ai-core/index.js";
+import {typesetMath} from "./ui/dom.js";
 /* Extension bridge while legacy UI logic is migrated in tested increments. */
 globalThis.DataAnalyzer=Object.freeze({dataStore,parseCSV,rowsToObjects,describe,algorithmRegistry,createBackendClient:options=>new BackendClient(options),dataSourceManager,runAnalysis,AICore});
 globalThis.DataAnalyzerUI=DataAnalyzerUI;
+/* Render TeX already present in the static HTML (e.g. the workflow equations). */
+typesetMath(document.body);
 /* Navigation controls are static in index.html; synchronize their state with the internal history. */
 globalThis.AppNavigation?.refresh?.();
 
