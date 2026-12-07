@@ -12,3 +12,11 @@ export function el(tag, attrs = {}, ...kids) {
 }
 export const clear = n => { while (n.firstChild) n.removeChild(n.firstChild); return n; };
 export const fmtNum = x => (x == null ? "n/d" : (x !== 0 && (Math.abs(x) >= 1e4 || Math.abs(x) < 1e-3) ? x.toExponential(3) : String(+x.toPrecision(5))));
+
+
+/** Safe TeX helpers: formulas are inserted as text, never interpreted as HTML. */
+export const mathInline = (tex, label = tex) => el("span", { class: "math-inline", "aria-label": label }, `\\\\(${tex}\\\\)`);
+export const mathBlock = (tex, label = tex) => el("div", { class: "math-block", "aria-label": label }, `\\\\[${tex}\\\\]`);
+export function typesetMath(root) {
+  if (root && globalThis.MathJax?.typesetPromise) globalThis.MathJax.typesetPromise([root]).catch(() => {});
+}
