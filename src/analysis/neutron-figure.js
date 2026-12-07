@@ -1,7 +1,7 @@
 /** Builds a Plotly figure specification from an analysis result. Pure (no DOM): easy to test and to render anywhere. */
 export const AXES = Object.freeze({
   x: { title: "Energía depositada por evento, $E_{\\mathrm{dep}}$ (MeV)", unit: "MeV" },
-  y: { title: "Densidad de eventos, $\\left(\\frac{1}{N}\\right)\\frac{dN}{dE}$ (MeV$^{-1}$)", unit: "MeV⁻¹" }
+  y: { title: "Densidad de eventos, $\\left(\\frac{1}{N}\\right)\\frac{dN}{dE}$ (MeV⁻¹)", unit: "MeV⁻¹" }
 });
 const C = { bar: "#00e5ff", edge: "#7fefff", text: "#e0e0ff", grid: "rgba(160,170,220,.22)", axis: "#a3abd0", median: "#ff9f43", p95: "#ff6b8a" };
 const fmt = x => (x == null ? "n/d" : (x !== 0 && (Math.abs(x) >= 1e4 || Math.abs(x) < 1e-3) ? x.toExponential(3) : String(+x.toPrecision(4))));
