@@ -1,5 +1,5 @@
 /** Data-source panels. The GEANT4 loader and the demo simulator are used by BOTH modes (one implementation each). */
-import { el, clear, fmtNum } from "./dom.js";
+import { el, clear, fmtNum, mathInline, mathBlock, typesetMath } from "./dom.js";
 import { dataSourceManager as dsm } from "../data/data-source-manager.js";
 import { ENERGY_UNITS } from "../data/canonical-dataset.js";
 import { DEFAULTS, MODEL } from "../simulation/neutron-demo.js";
@@ -57,8 +57,8 @@ export function mountDemoPanel(parent, { onRun = () => {} } = {}) {
       " Los datos se generan en el navegador mediante un modelo matemático simplificado y un generador pseudoaleatorio con semilla fija. No proceden de una medición, de un archivo GEANT4 ni de una simulación Monte Carlo completa de transporte."));
   const context = el("div", { class: "demo-context-grid" },
     el("article", { class: "demo-context-card" }, el("span", { class: "demo-step", text: "01 · SISTEMA" }), el("h5", { text: "Qué se representa" }), el("p", { text: "Neutrones monoenergéticos inciden perpendicularmente sobre una lámina de polietileno (CH₂)n. El modelo considera únicamente una dispersión elástica n–p." })),
-    el("article", { class: "demo-context-card" }, el("span", { class: "demo-step", text: "02 · INTERACCIÓN" }), el("h5", { text: "Cómo se genera E_dep" }), el("p", { text: "Cada neutrón interactúa con probabilidad P = 1 − exp(−Σt). Si interactúa, el protón de retroceso deposita localmente una energía muestreada entre 0 y E₀; si no, el depósito es cero." })),
-    el("article", { class: "demo-context-card" }, el("span", { class: "demo-step", text: "03 · ORIGEN" }), el("h5", { text: "De dónde salen los datos" }), el("p", { text: "Se calculan Σ y P a partir de densidad, espesor y sección eficaz introducidos. Después se generan N eventos pseudoaleatorios con la semilla indicada. El resultado es reproducible, pero solo ilustrativo." })));
+    el("article", { class: "demo-context-card" }, el("span", { class: "demo-step", text: "02 · INTERACCIÓN" }), el("h5", { text: "Cómo se genera E_dep" }), el("p", {}, "La probabilidad de interacción viene dada por ", mathInline("P=1-e^{-\\Sigma t}"), ". Si interactúa, el protón de retroceso deposita localmente una energía entre 0 y ", mathInline("E_0"), "; si no, el depósito es cero.")),
+    el("article", { class: "demo-context-card" }, el("span", { class: "demo-step", text: "03 · ORIGEN" }), el("h5", { text: "De dónde salen los datos" }), el("p", {}, "Se calculan la sección eficaz macroscópica y la probabilidad a partir de la densidad, el espesor y la sección eficaz microscópica: ", mathInline("\\Sigma=n_H\\sigma_{np}"), " y ", mathInline("P=1-e^{-\\Sigma t}"), ". Después se generan ", mathInline("N"), " eventos pseudoaleatorios. El resultado es reproducible, pero solo ilustrativo.")));
   const paramsTitle = el("div", { class: "demo-section-heading" }, el("h5", { text: "Parámetros de la simulación" }), el("p", { class: "mu", text: "Los valores iniciales son orientativos. Puedes modificarlos antes de ejecutar." }));
   const grid = el("div", { class: "demo-parameter-grid" }, ...fields.map(([k, title, mn, mx, st, help]) => {
     const input = el("input", { type: "number", id: `demo_${k}`, min: mn, max: mx, step: st, value: DEFAULTS[k], required: true });
@@ -81,13 +81,13 @@ export function mountDemoPanel(parent, { onRun = () => {} } = {}) {
         el("span", { class: "demo-step", text: "EJEMPLO RESUELTO · DATOS DIDÁCTICOS, NO USADOS POR EL SIMULADOR" }),
         el("h5", { text: "Calcular indicadores a partir de diez eventos" }),
         el("p", { text: "Supongamos que un conjunto independiente contiene estos depósitos por evento (MeV): 0; 0; 0; 0,2; 0,4; 0,6; 0,8; 1,0; 0; 0." }),
-        el("p", { text: "Hay N = 10 eventos y k = 5 con depósito positivo. Por tanto, la fracción de interacción es f = k/N = 5/10 = 0,50 (50 %)." }),
-        el("p", { text: "La energía media por evento incluye los ceros: E_media = (0,2 + 0,4 + 0,6 + 0,8 + 1,0)/10 = 0,30 MeV." }),
-        el("p", { text: "Ordenando solo los depósitos positivos: 0,2; 0,4; 0,6; 0,8; 1,0 MeV. La mediana es 0,60 MeV; con cuantiles tipo 7, P95 = 0,96 MeV, Q1 = 0,40 MeV y Q3 = 0,80 MeV, de modo que IQR = 0,40 MeV." }),
+        el("p", {}, "Hay ", mathInline("N=10"), " eventos y ", mathInline("k=5"), " con depósito positivo. Por tanto, la fracción de interacción es ", mathInline("f=\\frac{k}{N}=\\frac{5}{10}=0.50"), " (50 %)."),
+        el("p", {}, "La energía media por evento incluye también los ceros: ", mathInline("\\overline{E}_{dep}=\\frac{\\sum_{i=1}^{N}E_{dep,i}}{N}=0.30\\,\\mathrm{MeV}"), "."),
+        el("p", {}, "Ordenando solo los depósitos positivos: 0,2; 0,4; 0,6; 0,8; 1,0 MeV. La mediana es 0,60 MeV; con cuantiles tipo 7, ", mathInline("P_{95}=0.96\\,\\mathrm{MeV}"), ", ", mathInline("Q_1=0.40\\,\\mathrm{MeV}"), " y ", mathInline("Q_3=0.80\\,\\mathrm{MeV}"), ", por lo que ", mathInline("IQR=Q_3-Q_1=0.40\\,\\mathrm{MeV}"), "."),
         el("p", { class: "demo-example-conclusion", text: "Interpretación: la mitad de los eventos no deposita energía; la energía media por neutrón primario es 0,30 MeV. Entre los eventos que sí depositan energía, el centro de la distribución es 0,60 MeV y el 95.º percentil es 0,96 MeV." }))),
     el("details", { class: "demo-model-details" }, el("summary", { text: "Hipótesis, ecuaciones y límites físicos" }),
       el("ul", {}, ...MODEL.assumptions.map(a => el("li", { text: a })), el("li", { text: MODEL.validity }))),
-    el("p", { class: "mu", text: "Ecuaciones del modelo: N_H = 2ρN_A/M_CH₂; Σ = N_Hσ_np; P = 1 − exp(−Σt). Si ocurre la interacción, E_dep = E₀U con U uniforme en [0,1]; si no ocurre, E_dep = 0." }));
+    el("div", { class: "demo-equations" }, el("h5", { text: "Ecuaciones del modelo" }), mathBlock("n_H=\\frac{2\\rho N_A}{M_{CH_2}}"), mathBlock("\\Sigma=n_H\\sigma_{np}"), mathBlock("P_{int}=1-e^{-\\Sigma t}"), mathBlock("E_{dep}=\\begin{cases}E_0U,&\\text{si ocurre la interacción}\\\\0,&\\text{en caso contrario}\\end{cases},\\quad U\\sim\\mathcal{U}(0,1)"), el("p", { class: "mu", text: "Las expresiones describen el modelo didáctico simplificado; no sustituyen una simulación completa de transporte." })));
   const status = el("p", { class: "demo-status mu", role: "status", "aria-live": "polite", text: "Preparado. Aún no se han generado datos." });
   const run = el("button", { id: "demoRun", class: "demo-run-button", onclick: () => {
     try {
@@ -99,7 +99,7 @@ export function mountDemoPanel(parent, { onRun = () => {} } = {}) {
     } catch (e) { show(err, e); status.textContent = "No se generaron datos. Revisa los parámetros indicados."; }
   } }, "▶ Generar datos y analizar");
   box.append(intro, context, paramsTitle, grid, el("div", { class: "demo-actions" }, run, status), err, guide);
-  parent.append(box); return box;
+  parent.append(box); typesetMath(box); return box;
 }
 
 export function mountManualTable(parent) {
