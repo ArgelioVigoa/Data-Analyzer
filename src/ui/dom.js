@@ -15,7 +15,7 @@ export const fmtNum = x => (x == null ? "n/d" : (x !== 0 && (Math.abs(x) >= 1e4 
 
 
 /** Safe TeX helpers: formulas are inserted as text, never interpreted as HTML. */
-export const mathInline = (tex, label = tex) => el("span", { class: "math-inline", "aria-label": label }, `\\\\(${tex}\\\\)`);
+export const mathInline = (tex, label = tex) => el("span", { class: "math-inline", "aria-label": label }, `\\(${tex}\\)`);
 export const mathBlock = (tex, label = tex) => el("div", { class: "math-block", "aria-label": label }, `\\\\[${tex}\\\\]`);
 export function typesetMath(root) {
   if (root && globalThis.MathJax?.typesetPromise) globalThis.MathJax.typesetPromise([root]).catch(() => {});
