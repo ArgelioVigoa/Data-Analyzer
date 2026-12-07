@@ -58,6 +58,9 @@ export class BackendClient{
  deleteConversation(id,{signal}={}){return this.request(`/api/v1/ai/conversations/${encodeURIComponent(id)}`,{method:"DELETE",signal})}
  saveAnalysisRecord(record,{signal}={}){return this.request("/api/v1/analysis-records",{method:"POST",body:record,signal})}
  listAnalysisRecords({signal}={}){return this.request("/api/v1/analysis-records",{signal})}
+ submitJob(job,{signal}={}){return this.request("/api/v1/jobs",{method:"POST",body:job,signal})}
+ listJobs({signal}={}){return this.request("/api/v1/jobs",{signal})}
+ getJob(id,{signal}={}){return this.request(`/api/v1/jobs/${encodeURIComponent(id)}`,{signal})}
  aiProviders({signal}={}){return this.request("/api/v1/ai/providers",{signal,auth:false})}
  exportPdf(report,{signal}={}){
   return this.request("/api/v1/reports/pdf",{method:"POST",body:report,signal,responseType:"blob"});
