@@ -68,3 +68,38 @@ Free Render web services sleep after 15 minutes without traffic and may take abo
 ## Current scientific limitations
 
 The quantum registry is descriptive and preliminary matching is heuristic. No Qiskit circuits are run, no quantum advantage is established, and classical-vs-quantum results must come from measured validated runs. Literature search returns metadata, not a guarantee of full-text access or relevance.
+
+
+## Asynchronous computation jobs (new)
+
+The API now persists computation requests in the `computation_jobs` table and a separate worker process executes them. This separates HTTP request handling from scientific work.
+
+Start the worker in a second terminal (using the same environment variables and PostgreSQL database as the API):
+
+```bash
+cd backend
+python -m app.worker
+```
+
+Authenticated endpoints:
+- `POST /api/v1/jobs` — enqueue a bounded task; returns HTTP 202.
+- `GET /api/v1/jobs` — list the current account's jobs.
+- `GET /api/v1/jobs/{id}` — inspect status and result.
+
+Initial worker task types:
+- `monte_carlo_pi`: reproducible Monte Carlo benchmark, 1–2,000,000 samples.
+- `descriptive_statistics`: descriptive statistics for 1–100,000 finite numeric values.
+
+Example request:
+
+```json
+{"job_type":"monte_carlo_pi","payload":{"samples":250000,"seed":42}}
+```
+
+The worker is intentionally a separate process. It is not started inside FastAPI, because web-process restarts and multiple API replicas must not silently create duplicate worker loops. The database queue is a first integration milestone, not yet a managed distributed queue: use one worker process initially. PostgreSQL row locks protect claims on supported databases; SQLite is for local development only.
+
+### Hosting boundary
+
+A free API host and a free compute worker are separate concerns. A host may suspend a free web process or prohibit background workers. The repository includes the worker entry point, but it is **not remotely running until a compute host is configured and its worker process is started against the same PostgreSQL database**. No provider credentials are committed. Keep the API and worker on the same trusted private network where possible; do not expose database credentials to the browser.
+
+The current task registry is a safe demonstration scaffold, not a GEANT4, OpenMC, Qiskit or arbitrary-code execution service. Add each scientific engine as a reviewed worker task with explicit CPU, RAM, time and input limits. For production queue durability, add stale-job recovery, retry/backoff, job cancellation and object storage for large inputs/results.
