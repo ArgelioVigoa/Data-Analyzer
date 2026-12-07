@@ -17,6 +17,39 @@ export const fmtNum = x => (x == null ? "n/d" : (x !== 0 && (Math.abs(x) >= 1e4 
 /** Safe TeX helpers: formulas are inserted as text, never interpreted as HTML. */
 export const mathInline = (tex, label = tex) => el("span", { class: "math-inline", "aria-label": label }, `\\(${tex}\\)`);
 export const mathBlock = (tex, label = tex) => el("div", { class: "math-block", "aria-label": label }, `\\[${tex}\\]`);
+const pendingMathRoots = new Set();
+let mathTypesetInFlight = false;
+
+/**
+ * MathJax is loaded asynchronously from the page header. Dynamic analysis
+ * panels can be mounted before its startup has completed, so queue their roots
+ * and typeset them only after MathJax signals readiness.
+ */
+async function flushMathQueue() {
+  const mj = globalThis.MathJax;
+  if (!mj?.typesetPromise || !mj?.startup?.promise || mathTypesetInFlight || pendingMathRoots.size === 0) return;
+  mathTypesetInFlight = true;
+  try {
+    await mj.startup.promise;
+    while (pendingMathRoots.size) {
+      const roots = [...pendingMathRoots].filter(root => root?.isConnected);
+      pendingMathRoots.clear();
+      if (roots.length) await mj.typesetPromise(roots);
+    }
+  } catch (error) {
+    console.warn("MathJax could not render one or more equations.", error);
+  } finally {
+    mathTypesetInFlight = false;
+    if (pendingMathRoots.size) queueMicrotask(flushMathQueue);
+  }
+}
+
+if (typeof globalThis.addEventListener === "function") {
+  globalThis.addEventListener("mathjax:ready", flushMathQueue);
+}
+
 export function typesetMath(root) {
-  if (root && globalThis.MathJax?.typesetPromise) globalThis.MathJax.typesetPromise([root]).catch(() => {});
+  if (!root) return;
+  pendingMathRoots.add(root);
+  void flushMathQueue();
 }
