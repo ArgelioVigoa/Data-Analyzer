@@ -13,7 +13,7 @@ import { SUPABASE_CONFIG } from "../config/supabase.js";
 const supabaseAuth = new SupabaseAuthClient({ url: SUPABASE_CONFIG.url, publishableKey: SUPABASE_CONFIG.publishableKey });
 let supabaseJobs = null;
 
-function authPanel(initialMode = "login") {
+function authPanel(initialMode = "login", initialNotice = "") {
   const panel = el("div", { class: "box nr-supabase-auth", style: "max-width:560px" });
   let mode = initialMode === "signup" ? "signup" : "login";
   const renderAuth = async (notice = "") => {
@@ -103,7 +103,7 @@ function authPanel(initialMode = "login") {
     );
     if (notice) feedback.textContent = notice;
   };
-  renderAuth("Formulario de acceso y registro.");
+  renderAuth(initialNotice || "Formulario de acceso y registro.");
   return panel;
 }
 
@@ -181,15 +181,16 @@ function viewAI() {
 function render() { if (!root) return; ui.panel?.destroy?.(); ui.panel = null; clear(root); root.append(ui.view === "manual" ? viewManual() : ui.view === "workspace" ? viewWorkspace() : ui.view === "ai" ? viewAI() : viewEntry()); }
 export function mountAccountControls(container) {
   if (!container) return;
+  const callback = supabaseAuth.consumeAuthCallback();
   const dialog = el("dialog", { class: "da-auth-dialog", "aria-label": "Cuenta de Data Analyzer" });
   const dialogBody = el("div", { class: "da-auth-dialog-body" });
   const close = el("button", { type: "button", class: "g da-auth-close", "aria-label": "Cerrar ventana", onclick: () => dialog.close() }, "×");
   dialogBody.append(close);
   dialog.append(dialogBody);
   document.body.append(dialog);
-  const open = (mode) => {
+  const open = (mode, notice = "") => {
     clear(dialogBody);
-    dialogBody.append(close, authPanel(mode));
+    dialogBody.append(close, authPanel(mode, notice));
     if (!dialog.open) dialog.showModal();
   };
   const refresh = async () => {
@@ -214,6 +215,7 @@ export function mountAccountControls(container) {
   dialog.addEventListener("cancel", () => clear(dialogBody));
   globalThis.addEventListener("da-auth-change", refresh);
   refresh();
+  if (callback?.error) open("login", `No se pudo confirmar el correo: ${callback.error}`);
 }
 
 export const DataAnalyzerUI = { show() { root = document.getElementById("analysisRoot"); ui.view = "entry"; ui.chart=null; ui.source="geant4"; render(); }, restore(state) { root=document.getElementById("analysisRoot"); if(!state)return; ui.view=state.view||"entry"; ui.chart=state.chart??null; ui.source=state.source||"geant4"; render(); }, _state: ui };
