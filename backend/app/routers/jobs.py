@@ -90,8 +90,7 @@ def submit_job(payload: JobCreate, user: User = Depends(current_user), db: Sessi
     if provider:
         try:
             remote = provider.submit(job_id, payload.job_type, payload.payload)
-            metadata = _execution_metadata(job)
-            metadata.update({"kernel_ref": remote["kernel_ref"], "remote_status": remote.get("status", "queued")})
+            metadata = {**_execution_metadata(job), "kernel_ref": remote["kernel_ref"], "remote_status": remote.get("status", "queued")}
             job.payload = {**job.payload, "_data_analyzer_execution": metadata}
             job.status = "submitted"
             db.commit()
@@ -127,7 +126,7 @@ def get_job(job_id: str, user: User = Depends(current_user), db: Session = Depen
     if not job:
         raise HTTPException(404, "Computation job not found")
 
-    metadata = _execution_metadata(job)
+    metadata = dict(_execution_metadata(job))
     if metadata.get("provider") == "kaggle" and job.status in {"submitted", "queued", "running"}:
         kernel_ref = metadata.get("kernel_ref")
         if kernel_ref:
