@@ -27,4 +27,4 @@ jobs:
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN"
           test -n "$SUPABASE_PROJECT_ID"
-          supabase functions deploy data-analyzer --project-ref "$SUPABASE_PROJECT_ID"
+          supabase functions deploy data-analyzer --project-ref "$SUPABASE_PROJECT_ID" --yes
