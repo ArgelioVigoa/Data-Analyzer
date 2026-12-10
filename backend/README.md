@@ -115,3 +115,51 @@ Configure optional providers using `backend/.env.agent.example`. Ollama uses its
 The backend must be able to reach the local Ollama URL. A cloud-hosted backend's `127.0.0.1` is not the user's PC. In this milestone the agent only converses and proposes: it does not execute tools, generated code or simulations. All action execution remains disabled until a separately reviewed allow-list and approval workflow are implemented.
 
 See [the architecture note](../docs/SCIENTIFIC_AGENT_ARCHITECTURE.md).
+
+
+## Remote computation with Kaggle
+
+The backend includes an opt-in Kaggle Kernels provider for the bounded job types
+already exposed by the computation API. It does **not** execute arbitrary user
+Python, shell commands, or arbitrary notebook source. The first integration
+milestone supports `monte_carlo_pi` and `descriptive_statistics` only. These
+are integration/benchmark tasks, not a neutron-transport physics engine.
+
+Configure these variables on the **backend service only**:
+- `KAGGLE_USERNAME`: your Kaggle profile username (not your email address).
+- `KAGGLE_API_TOKEN`: token generated in Kaggle Account → Settings → API.
+- `KAGGLE_CLI_PATH`: optional CLI executable path; defaults to `kaggle`.
+- `KAGGLE_CLI_TIMEOUT_SECONDS`: optional CLI command timeout; defaults to 300.
+
+The current official Kaggle CLI accepts the settings-page token through
+`KAGGLE_API_TOKEN`. It supports pushing private script kernels, checking status
+and downloading output. See the official
+[Kaggle CLI authentication guide](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md)
+and [kernel command reference](https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md).
+
+Authenticated endpoints:
+- `GET /api/v1/compute/providers` — reports provider configuration without revealing credentials.
+- `POST /api/v1/compute/providers/kaggle/test` — performs a live authenticated CLI check.
+- `POST /api/v1/jobs` with `execution_provider: "kaggle"` — submits an allow-listed task.
+- `GET /api/v1/jobs/{id}` — refreshes remote status and collects `result.json` after completion.
+
+Example:
+```json
+{"job_type":"monte_carlo_pi","execution_provider":"kaggle","payload":{"samples":250000,"seed":42}}
+```
+
+A Kaggle job is submitted by the API process; the existing local database worker
+does not execute Kaggle jobs. Each remote job gets a private kernel identifier,
+and its result is stored against the owning Data Analyzer account. A persistent
+backend database is required to retain job ownership and remote references.
+Kernels remain private in the Kaggle account for provenance; define retention
+and cleanup before offering this to multiple users.
+
+### Kaggle readiness boundary
+
+Mocked tests verify the adapter and job lifecycle without requiring credentials.
+A live connection is **not** verified until the backend has both environment
+variables, the Kaggle CLI is installed, and
+`POST /api/v1/compute/providers/kaggle/test` succeeds. Actual execution also
+depends on Kaggle account eligibility, quotas, kernel availability and network
+access from the backend. Only the two listed job types are enabled at this stage.

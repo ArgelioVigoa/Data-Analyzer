@@ -58,7 +58,9 @@ export class BackendClient{
  deleteConversation(id,{signal}={}){return this.request(`/api/v1/ai/conversations/${encodeURIComponent(id)}`,{method:"DELETE",signal})}
  saveAnalysisRecord(record,{signal}={}){return this.request("/api/v1/analysis-records",{method:"POST",body:record,signal})}
  listAnalysisRecords({signal}={}){return this.request("/api/v1/analysis-records",{signal})}
- submitJob(job,{signal}={}){return this.request("/api/v1/jobs",{method:"POST",body:job,signal})}
+ submitJob(job,{provider=job.execution_provider??"local",signal}={}){const {execution_provider,...data}=job;return this.request("/api/v1/jobs",{method:"POST",body:{...data,execution_provider:provider},signal})}
+ computeProviders({signal}={}){return this.request("/api/v1/compute/providers",{signal})}
+ testKaggleConnection({signal}={}){return this.request("/api/v1/compute/providers/kaggle/test",{method:"POST",signal})}
  listJobs({signal}={}){return this.request("/api/v1/jobs",{signal})}
  getJob(id,{signal}={}){return this.request(`/api/v1/jobs/${encodeURIComponent(id)}`,{signal})}
  aiProviders({signal}={}){return this.request("/api/v1/ai/providers",{signal,auth:false})}

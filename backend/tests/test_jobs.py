@@ -60,3 +60,32 @@ def test_job_limits_and_unknown_types():
         json={"job_type": "run_python", "payload": {}},
     )
     assert unknown.status_code == 422
+
+
+def test_kaggle_job_submission_and_result_collection(monkeypatch):
+    from app.compute.kaggle_provider import KaggleProvider
+    monkeypatch.setattr(KaggleProvider, "configured", property(lambda self: True))
+    monkeypatch.setattr(KaggleProvider, "submit", lambda self, job_id, job_type, payload: {"kernel_ref":"researcher/da-job-test","status":"queued"})
+    monkeypatch.setattr(KaggleProvider, "status", lambda self, kernel_ref: "completed")
+    monkeypatch.setattr(KaggleProvider, "fetch_result", lambda self, kernel_ref: {"task":"monte_carlo_pi","samples":1000,"execution_engine":"kaggle"})
+    headers=account()
+    submitted=client.post("/api/v1/jobs",headers=headers,json={
+        "job_type":"monte_carlo_pi","execution_provider":"kaggle","payload":{"samples":1000,"seed":9}
+    })
+    assert submitted.status_code==202
+    assert submitted.json()["status"]=="submitted"
+    assert submitted.json()["execution_provider"]=="kaggle"
+    assert submitted.json()["remote_reference"]=="researcher/da-job-test"
+    completed=client.get(f"/api/v1/jobs/{submitted.json()['id']}",headers=headers)
+    assert completed.status_code==200
+    assert completed.json()["status"]=="completed"
+    assert completed.json()["result"]["execution_engine"]=="kaggle"
+
+
+def test_kaggle_job_requires_backend_credentials(monkeypatch):
+    from app.compute.kaggle_provider import KaggleProvider
+    monkeypatch.setattr(KaggleProvider, "configured", property(lambda self: False))
+    response=client.post("/api/v1/jobs",headers=account(),json={
+        "job_type":"monte_carlo_pi","execution_provider":"kaggle","payload":{"samples":100}
+    })
+    assert response.status_code==503
