@@ -176,3 +176,22 @@ main{margin-left:220px!important;max-width:none!important;padding:84px 28px 48px
 .demo-model-details{margin-top:12px;padding:10px;border:1px solid var(--bd);border-radius:8px}
 .demo-model-details ul{padding-left:20px;color:var(--mu)}
 @media(max-width:560px){.demo-actions{align-items:stretch}.demo-run-button{width:100%}.demo-context-grid{grid-template-columns:1fr}.demo-field{padding:9px}}
+
+
+/* Account actions in the global header */
+.da-account-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto;margin-left:auto}
+.da-account-button{min-height:34px;padding:7px 12px;border:1px solid rgba(0,229,255,.42);border-radius:8px;background:rgba(0,229,255,.08);color:var(--tx);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.da-account-button:hover{border-color:var(--ac);background:rgba(0,229,255,.17)}
+.da-account-register{background:var(--ac);border-color:var(--ac);color:#001018}
+.da-account-register:hover{background:#5cecff;color:#001018}
+.da-account-email{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mu);font-size:11px}
+.da-auth-dialog{width:min(92vw,560px);max-width:560px;max-height:88vh;overflow:auto;padding:0;border:1px solid rgba(0,229,255,.38);border-radius:16px;background:#0b1020;color:var(--tx);box-shadow:0 24px 90px rgba(0,0,0,.65)}
+.da-auth-dialog::backdrop{background:rgba(1,4,14,.78);backdrop-filter:blur(5px)}
+.da-auth-dialog-body{position:relative;padding:24px}
+.da-auth-close{position:sticky;float:right;top:0;z-index:2;min-width:36px;min-height:36px;padding:3px 10px;font-size:23px;line-height:1}
+.da-auth-dialog .nr-supabase-auth{max-width:none!important;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.da-auth-dialog .nr-supabase-auth h3{padding-right:42px}
+.da-auth-dialog input{min-height:42px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;background:#080d1c;color:var(--tx);font:inherit}
+.da-auth-dialog input:focus{outline:2px solid var(--ac);outline-offset:1px}
+@media(max-width:760px){.da-account-controls{gap:5px}.da-account-button{padding:6px 8px;font-size:10px}.da-account-email{display:none}.module-jump{max-width:125px;min-width:105px}}
+@media(max-width:480px){.da-account-button{padding:5px 7px;font-size:9px}.da-account-controls{gap:4px}.da-auth-dialog-body{padding:16px}}
