@@ -103,3 +103,15 @@ The worker is intentionally a separate process. It is not started inside FastAPI
 A free API host and a free compute worker are separate concerns. A host may suspend a free web process or prohibit background workers. The repository includes the worker entry point, but it is **not remotely running until a compute host is configured and its worker process is started against the same PostgreSQL database**. No provider credentials are committed. Keep the API and worker on the same trusted private network where possible; do not expose database credentials to the browser.
 
 The current task registry is a safe demonstration scaffold, not a GEANT4, OpenMC, Qiskit or arbitrary-code execution service. Add each scientific engine as a reviewed worker task with explicit CPU, RAM, time and input limits. For production queue durability, add stale-job recovery, retry/backoff, job cancellation and object storage for large inputs/results.
+
+## Scientific agent (hybrid + supervised)
+
+The initial agent API is authenticated and requires the existing JWT:
+- `GET /api/v1/agent/status` — configured providers and capability status.
+- `POST /api/v1/agent/chat` — message plus bounded scientific context.
+
+Configure optional providers using `backend/.env.agent.example`. Ollama uses its OpenAI-compatible `/v1/chat/completions` endpoint; cloud providers must expose the same chat-completions contract. `AI_HYBRID_PREFERENCE` accepts `local_first` or `cloud_first`. Cloud API keys are read only by the backend process and must be stored as server environment secrets.
+
+The backend must be able to reach the local Ollama URL. A cloud-hosted backend's `127.0.0.1` is not the user's PC. In this milestone the agent only converses and proposes: it does not execute tools, generated code or simulations. All action execution remains disabled until a separately reviewed allow-list and approval workflow are implemented.
+
+See [the architecture note](../docs/SCIENTIFIC_AGENT_ARCHITECTURE.md).
