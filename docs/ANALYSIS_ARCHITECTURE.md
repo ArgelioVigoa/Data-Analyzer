@@ -13,7 +13,7 @@ Estado: etapa 1 de la rama `architecture/modular-refactor`. **Ningún proveedor 
 | Data Source Manager con procedencia | Implementado |
 | AI Core (Conversation Manager, Context Builder, Prompt Manager, Provider Manager, Provider Interface, Response Processor, AI Settings, Mock Provider) | Implementado; sin IA real |
 | Persistencia de conversaciones y registros de análisis (backend, por cuenta) | Implementado y probado en el backend; el uso desde la interfaz es opcional (`BackendConversationStore`) |
-| Entrevista científica, proveedores reales (Gemini, Groq, OpenRouter, Ollama), recomendación de métodos clásicos/cuánticos, bibliografía | **No implementado** |
+| Agente científico híbrido (Ollama local + endpoint cloud OpenAI-compatible), API autenticada y adaptador frontend | Infraestructura inicial implementada; requiere configurar proveedores y conectar el adaptador a la UI autenticada |\n| Entrevista científica guiada, ejecución de herramientas, recomendación científica validada y bibliografía integrada | **No implementado** |
 | Gráficos 1–5 | **Bloqueados**: solo registrados |
 
 ## 2. Estructura
@@ -118,3 +118,8 @@ Tablas nuevas `ai_conversations` y `analysis_records` (creadas por `create_all`;
 - La limitación de tasa (`slowapi`) solo protege los endpoints que la declaran; los nuevos dependen de la autenticación y de topes de tamaño/cantidad.
 - No se valida el archivo cargado como salida auténtica de GEANT4 (solo su formato).
 - El análisis manual conserva el File Explorer heredado para el análisis genérico.
+
+
+## Agente científico (nueva etapa)
+
+La arquitectura inicial híbrida y supervisada está documentada en [`SCIENTIFIC_AGENT_ARCHITECTURE.md`](SCIENTIFIC_AGENT_ARCHITECTURE.md). No implica que exista ya un proveedor configurado ni que la interfaz haya activado la inferencia real.
