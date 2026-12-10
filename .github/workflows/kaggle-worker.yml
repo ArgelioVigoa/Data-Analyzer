@@ -1,0 +1,61 @@
+name: Data Analyzer Kaggle worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Supabase computation job UUID
+        required: true
+        type: string
+      job_type:
+        description: Allow-listed computation type
+        required: true
+        type: choice
+        options:
+          - monte_carlo_pi
+          - descriptive_statistics
+      payload_json:
+        description: Validated JSON payload
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaggle-job-${{ inputs.job_id }}
+  cancel-in-progress: false
+
+jobs:
+  execute:
+    # GitHub-hosted standard runners are free for public repositories.
+    # Private repositories consume the account's included Actions minutes.
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Check out the configured development branch
+        uses: actions/checkout@v4
+        with:
+          ref: architecture/modular-refactor
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI and worker dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements.txt
+
+      - name: Execute job on Kaggle and persist result
+        env:
+          DA_JOB_ID: ${{ inputs.job_id }}
+          DA_JOB_TYPE: ${{ inputs.job_type }}
+          DA_PAYLOAD_JSON: ${{ inputs.payload_json }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_CLI_TIMEOUT_SECONDS: "300"
+        run: python backend/scripts/kaggle_actions_worker.py
