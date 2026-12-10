@@ -195,3 +195,8 @@ main{margin-left:220px!important;max-width:none!important;padding:84px 28px 48px
 .da-auth-dialog input:focus{outline:2px solid var(--ac);outline-offset:1px}
 @media(max-width:760px){.da-account-controls{gap:5px}.da-account-button{padding:6px 8px;font-size:10px}.da-account-email{display:none}.module-jump{max-width:125px;min-width:105px}}
 @media(max-width:480px){.da-account-button{padding:5px 7px;font-size:9px}.da-account-controls{gap:4px}.da-auth-dialog-body{padding:16px}}
+
+
+/* Explicit visibility safeguard for the global account actions */
+.bar #accountControls{display:flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:35;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px;margin-left:0}
+.bar #accountControls .da-account-button{display:inline-flex!important;visibility:visible!important;align-items:center;justify-content:center;min-height:36px}
