@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 60
     environment: str = "development"
+    kaggle_username: str = ""
+    kaggle_api_token: str = ""
+    kaggle_cli_path: str = "kaggle"
+    kaggle_cli_timeout_seconds: int = 300
     rate_limit: str = "30/minute"
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

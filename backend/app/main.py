@@ -25,6 +25,7 @@ from .services.reports import build_pdf_report
 from .routers.ai import router as ai_router
 from .routers.agent import router as agent_router
 from .routers.jobs import router as jobs_router
+from .routers.compute import router as compute_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -37,6 +38,7 @@ app.state.limiter=limiter
 app.include_router(ai_router)
 app.include_router(agent_router)
 app.include_router(jobs_router)
+app.include_router(compute_router)
 app.add_exception_handler(RateLimitExceeded,_rate_limit_exceeded_handler)
 app.add_middleware(CORSMiddleware,allow_origins=settings.cors_origins,allow_credentials=False,allow_methods=["GET","POST","OPTIONS"],allow_headers=["Authorization","Content-Type"])
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=settings.host_names)
