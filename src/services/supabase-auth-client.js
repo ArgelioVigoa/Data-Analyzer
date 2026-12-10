@@ -1,6 +1,6 @@
 /**
- * Minimal Supabase Auth REST client for the static GitHub Pages frontend.
- * Publishable keys are public; never put service-role or sb_secret keys here.
+ * Supabase Auth REST client for the static GitHub Pages frontend.
+ * Only the public publishable key is used in the browser.
  */
 export class SupabaseAuthClient {
   constructor({ url, publishableKey }) {
@@ -10,22 +10,43 @@ export class SupabaseAuthClient {
   }
   get configured() { return Boolean(this.url && this.publishableKey); }
   get session() {
-    try { return JSON.parse(sessionStorage.getItem(this.storageKey) || "null"); }
+    try { return JSON.parse(globalThis.sessionStorage?.getItem(this.storageKey) || "null"); }
     catch { return null; }
   }
   saveSession(session) {
-    if (session) sessionStorage.setItem(this.storageKey, JSON.stringify(session));
-    else sessionStorage.removeItem(this.storageKey);
+    try {
+      if (session) globalThis.sessionStorage?.setItem(this.storageKey, JSON.stringify(session));
+      else globalThis.sessionStorage?.removeItem(this.storageKey);
+    } catch { throw new Error("El navegador bloqueó el almacenamiento de la sesión. Habilita el almacenamiento del sitio e inténtalo de nuevo."); }
   }
   async request(path, { method = "GET", body, token } = {}) {
-    if (!this.configured) throw new Error("Supabase URL or publishable key is missing.");
+    if (!this.configured) throw new Error("La conexión con Supabase no está configurada.");
     const headers = { apikey: this.publishableKey, "Content-Type": "application/json" };
     if (token) headers.Authorization = `Bearer ${token}`;
-    const response = await fetch(`${this.url}/auth/v1${path}`, {
-      method, headers, body: body ? JSON.stringify(body) : undefined, cache: "no-store"
-    });
+    let response;
+    try {
+      response = await fetch(`${this.url}/auth/v1${path}`, {
+        method, headers, body: body ? JSON.stringify(body) : undefined, cache: "no-store"
+      });
+    } catch {
+      throw new Error("No se pudo conectar con el servidor de autenticación. Comprueba tu conexión a Internet.");
+    }
     const data = response.status === 204 ? null : await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.msg || data.message || data.error_description || data.error || `Supabase Auth HTTP ${response.status}`);
+    if (!response.ok) {
+      const message = data.msg || data.message || data.error_description || data.error;
+      const friendly = {
+        "Invalid login credentials": "Correo o contraseña incorrectos.",
+        "User already registered": "Ya existe una cuenta con ese correo. Prueba a iniciar sesión.",
+        "Password should be at least 6 characters": "La contraseña debe tener al menos 6 caracteres.",
+        "Email not confirmed": "Debes confirmar tu correo electrónico antes de iniciar sesión."
+      };
+      throw new Error(friendly[message] || message || `Error de autenticación (${response.status}).`);
+    }
+    return data;
+  }
+  async signUp(email, password) {
+    const data = await this.request("/signup", { method: "POST", body: { email, password } });
+    if (data?.access_token) this.saveSession(data);
     return data;
   }
   async signIn(email, password) {
@@ -33,11 +54,34 @@ export class SupabaseAuthClient {
     this.saveSession(session);
     return session;
   }
-  async getUser() {
+  async refreshSession() {
     const session = this.session;
+    if (!session?.refresh_token) return null;
+    try {
+      const refreshed = await this.request("/token?grant_type=refresh_token", {
+        method: "POST", body: { refresh_token: session.refresh_token }
+      });
+      this.saveSession(refreshed);
+      return refreshed;
+    } catch {
+      this.saveSession(null);
+      return null;
+    }
+  }
+  async getUser() {
+    let session = this.session;
     if (!session?.access_token) return null;
+    if (session.expires_at && session.expires_at * 1000 <= Date.now() + 30000) {
+      session = await this.refreshSession();
+      if (!session?.access_token) return null;
+    }
     try { return await this.request("/user", { token: session.access_token }); }
-    catch { this.saveSession(null); return null; }
+    catch {
+      const refreshed = await this.refreshSession();
+      if (!refreshed?.access_token) { this.saveSession(null); return null; }
+      try { return await this.request("/user", { token: refreshed.access_token }); }
+      catch { this.saveSession(null); return null; }
+    }
   }
   async signOut() {
     const session = this.session;
