@@ -14,45 +14,94 @@ const supabaseAuth = new SupabaseAuthClient({ url: SUPABASE_CONFIG.url, publisha
 let supabaseJobs = null;
 
 function authPanel() {
-  const panel = el("div", { class: "box nr-supabase-auth" });
-  const renderAuth = async () => {
+  const panel = el("div", { class: "box nr-supabase-auth", style: "max-width:560px" });
+  let mode = "login";
+  const renderAuth = async (notice = "") => {
     clear(panel);
-    const user = await supabaseAuth.getUser();
+    panel.append(el("h3", { text: "Tu cuenta de Data Analyzer" }));
+    const status = el("p", { class: "mu", role: "status", "aria-live": "polite", text: notice || "Comprobando sesión…" });
+    panel.append(status);
+    let user = null;
+    try { user = await supabaseAuth.getUser(); }
+    catch (error) { status.textContent = error.message; }
     if (user) {
       supabaseJobs = new SupabaseJobsClient({
         supabaseUrl: SUPABASE_CONFIG.url,
         anonKey: SUPABASE_CONFIG.publishableKey,
         accessToken: supabaseAuth.session?.access_token
       });
+      clear(panel);
       panel.append(
-        el("h3", { text: "Supabase · sesión activa" }),
-        el("p", { class: "mu", text: `Sesión iniciada como ${user.email || "usuario autenticado"}.` }),
-        el("p", { class: "mu", text: "La autenticación está conectada. El envío de trabajos remotos se habilitará en el siguiente paso." }),
-        el("button", { class: "g", onclick: async () => { await supabaseAuth.signOut(); supabaseJobs = null; renderAuth(); } }, "Cerrar sesión")
+        el("h3", { text: "Sesión iniciada" }),
+        el("p", { text: user.email || "Cuenta autenticada" }),
+        el("p", { class: "mu", text: "Tu cuenta está conectada. El envío de trabajos remotos a Kaggle se habilitará cuando terminemos esa integración." }),
+        el("button", { class: "g", type: "button", onclick: async () => {
+          try { await supabaseAuth.signOut(); supabaseJobs = null; mode = "login"; renderAuth("Has cerrado sesión."); }
+          catch (error) { status.textContent = error.message; }
+        } }, "Cerrar sesión")
       );
       return;
     }
     supabaseJobs = null;
-    const email = el("input", { type: "email", autocomplete: "username", placeholder: "Correo electrónico", "aria-label": "Correo electrónico" });
-    const password = el("input", { type: "password", autocomplete: "current-password", placeholder: "Contraseña de Supabase", "aria-label": "Contraseña de Supabase" });
-    const status = el("p", { class: "mu", role: "status" });
-    const submit = el("button", { onclick: async () => {
-      submit.disabled = true; status.textContent = "Conectando con Supabase…";
-      try {
-        await supabaseAuth.signIn(email.value.trim(), password.value);
-        password.value = "";
-        await renderAuth();
-      } catch (error) {
-        status.textContent = `No se pudo iniciar sesión: ${error.message}`;
-      } finally { submit.disabled = false; }
-    } }, "Iniciar sesión");
-    panel.append(
-      el("h3", { text: "Conectar con Supabase" }),
-      el("p", { class: "mu", text: "Inicia sesión con el usuario que acabas de crear. Tus credenciales se envían directamente a Supabase; Data Analyzer no las guarda." }),
-      email, password, submit, status
+    clear(panel);
+    const tabs = el("div", { class: "nr-auth-tabs", style: "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px" },
+      el("button", { type: "button", class: mode === "login" ? "" : "g", onclick: () => { mode = "login"; renderAuth(); } }, "Iniciar sesión"),
+      el("button", { type: "button", class: mode === "signup" ? "" : "g", onclick: () => { mode = "signup"; renderAuth(); } }, "Crear cuenta")
     );
+    const form = el("form", { style: "display:grid;gap:10px" });
+    const email = el("input", { type: "email", autocomplete: "email", placeholder: "tu correo electrónico", "aria-label": "Correo electrónico", required: true, style: "width:100%;box-sizing:border-box" });
+    const password = el("input", { type: "password", autocomplete: mode === "login" ? "current-password" : "new-password", placeholder: mode === "login" ? "Contraseña" : "Crea una contraseña (mínimo 6 caracteres)", "aria-label": "Contraseña", minlength: "6", required: true, style: "width:100%;box-sizing:border-box" });
+    const submit = el("button", { type: "submit" }, mode === "login" ? "Iniciar sesión" : "Crear mi cuenta");
+    const feedback = el("p", { class: "mu", role: "status", "aria-live": "polite" });
+    form.append(
+      el("label", { for: "da-auth-email", text: "Correo electrónico" }),
+      email,
+      el("label", { for: "da-auth-password", text: "Contraseña" }),
+      password,
+      submit,
+      feedback
+    );
+    email.id = "da-auth-email";
+    password.id = "da-auth-password";
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      submit.disabled = true;
+      feedback.textContent = mode === "login" ? "Verificando tus datos…" : "Creando tu cuenta…";
+      try {
+        if (mode === "login") {
+          await supabaseAuth.signIn(email.value.trim(), password.value);
+          password.value = "";
+          await renderAuth("Acceso correcto.");
+        } else {
+          const result = await supabaseAuth.signUp(email.value.trim(), password.value);
+          password.value = "";
+          if (result?.access_token) {
+            await renderAuth("Cuenta creada correctamente.");
+          } else {
+            mode = "login";
+            feedback.textContent = "Cuenta creada. Supabase requiere confirmar el correo antes del primer acceso. Revisa tu bandeja de entrada y, después, inicia sesión aquí.";
+            submit.disabled = false;
+            submit.textContent = "Iniciar sesión";
+            tabs.querySelectorAll("button")[0].focus();
+          }
+        }
+      } catch (error) {
+        feedback.textContent = error.message || "No se pudo completar la operación.";
+        submit.disabled = false;
+      }
+    });
+    panel.append(
+      el("p", { class: "mu", text: mode === "login"
+        ? "Accede con tu correo y contraseña."
+        : "Regístrate aquí. No necesitas crear manualmente el usuario desde el panel de Supabase." }),
+      tabs,
+      form,
+      el("p", { class: "mu", text: "La autenticación y las contraseñas se gestionan directamente en Supabase. Data Analyzer no almacena tu contraseña." })
+    );
+    if (notice) feedback.textContent = notice;
   };
-  renderAuth();
+  renderAuth("Formulario de acceso y registro.");
   return panel;
 }
 
