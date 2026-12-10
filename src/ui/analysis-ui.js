@@ -69,7 +69,6 @@ const back = (to, label) => el("button", { class: "g nr-back", onclick: () => { 
 
 function viewEntry() {
   return el("div", { class: "nr-entry" },
-    authPanel(),
     el("p", { class: "mu", text: "Elija cómo quiere trabajar. Ambos flujos usan los mismos datos, el mismo motor de gráficos y las mismas estadísticas." }),
     el("div", { class: "nr-modes" },
       el("button", { class: "mode-card manual", id: "modeManual", onclick: () => navigateView("manual") }, el("span", { class: "mc-ic", "aria-hidden": "true", text: "📈" }), el("h3", { text: "Analizar Manualmente" }), el("p", { text: "Elija un gráfico del catálogo, aporte sus datos (archivo GEANT4, simulación demostrativa o tabla editable) y configure los indicadores estadísticos." }), el("span", { class: "bd b1", text: "Disponible · no requiere IA ni cuenta" })),
@@ -129,4 +128,10 @@ function viewAI() {
 }
 
 function render() { if (!root) return; ui.panel?.destroy?.(); ui.panel = null; clear(root); root.append(ui.view === "manual" ? viewManual() : ui.view === "workspace" ? viewWorkspace() : ui.view === "ai" ? viewAI() : viewEntry()); }
+export function mountAccountPanel(container) {
+  if (!container) return;
+  clear(container);
+  container.append(authPanel());
+}
+
 export const DataAnalyzerUI = { show() { root = document.getElementById("analysisRoot"); ui.view = "entry"; ui.chart=null; ui.source="geant4"; render(); }, restore(state) { root=document.getElementById("analysisRoot"); if(!state)return; ui.view=state.view||"entry"; ui.chart=state.chart??null; ui.source=state.source||"geant4"; render(); }, _state: ui };
