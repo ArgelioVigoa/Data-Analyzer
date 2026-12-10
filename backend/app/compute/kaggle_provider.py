@@ -11,7 +11,7 @@ class KaggleProviderError(RuntimeError):
 KAGGLE_RUNNER = r'''import json, math, random, statistics
 from pathlib import Path
 base = Path(__file__).resolve().parent
-job = json.loads((base / "job.json").read_text(encoding="utf-8"))
+job = json.loads(__JOB_JSON__)
 kind, payload = job["job_type"], job["payload"]
 if kind == "monte_carlo_pi":
     samples = int(payload.get("samples", 100000))
@@ -76,8 +76,9 @@ class KaggleProvider:
         kernel_ref=f"{self.username}/{slug}"
         with tempfile.TemporaryDirectory(prefix="data-analyzer-kaggle-") as folder:
             workdir=Path(folder)
-            (workdir/"runner.py").write_text(KAGGLE_RUNNER,encoding="utf-8")
-            (workdir/"job.json").write_text(json.dumps({"job_type":job_type,"payload":payload},allow_nan=False),encoding="utf-8")
+            job_json = json.dumps({"job_type":job_type,"payload":payload},allow_nan=False)
+            runner_source = KAGGLE_RUNNER.replace("__JOB_JSON__", repr(job_json))
+            (workdir/"runner.py").write_text(runner_source,encoding="utf-8")
             metadata={"id":kernel_ref,"title":f"Data Analyzer job {job_id[:8]}","code_file":"runner.py",
               "language":"python","kernel_type":"script","is_private":True,"enable_gpu":False,
               "enable_internet":False,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}

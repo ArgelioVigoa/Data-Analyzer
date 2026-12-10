@@ -10,9 +10,10 @@ def test_submit_builds_private_allowlisted_kernel():
         calls.append(command)
         folder=Path(kwargs["cwd"])
         metadata=json.loads((folder/"kernel-metadata.json").read_text())
-        job=json.loads((folder/"job.json").read_text())
+        runner=(folder/"runner.py").read_text()
         assert metadata["is_private"] is True and metadata["enable_internet"] is False
-        assert metadata["code_file"]=="runner.py" and job["job_type"]=="monte_carlo_pi"
+        assert metadata["code_file"]=="runner.py" and "\\\"job_type\\\": \\\"monte_carlo_pi\\\"" in runner
+        assert not (folder/"job.json").exists()
         assert "private-token" not in json.dumps(metadata)
         assert kwargs["env"]["KAGGLE_API_TOKEN"]=="private-token"
         return SimpleNamespace(returncode=0,stdout="Kernel pushed",stderr="")
