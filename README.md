@@ -16,7 +16,7 @@ The backend code and deployment blueprint are committed on `architecture/modular
 ## Important capability boundaries
 - The original uploaded files are not retained; analysis metadata/results are stored in PostgreSQL.
 - Quantum algorithm entries are candidates only; Qiskit execution is not implemented.
-- AI is not integrated yet.
+- Real model inference is optional and remains disabled until a provider is configured; the initial hybrid/supervised agent API and browser adapter are implemented.
 - Free hosting/database plans have sleep, inactivity, capacity and backup limitations. Keep independent backups of important research data.
 
 ## Análisis de energía depositada por neutrones y asistente de IA (preparación)
