@@ -23,6 +23,7 @@ from .services.quantum import REGISTRY, recommend
 from .services.research import search_literature
 from .services.reports import build_pdf_report
 from .routers.ai import router as ai_router
+from .routers.agent import router as agent_router
 from .routers.jobs import router as jobs_router
 
 @asynccontextmanager
@@ -34,6 +35,7 @@ limiter=Limiter(key_func=get_remote_address,default_limits=[settings.rate_limit]
 app=FastAPI(title=settings.app_name,version="0.2.0",description="Scientific data API with persistent storage and per-account isolation. Quantum execution is not included.",lifespan=lifespan)
 app.state.limiter=limiter
 app.include_router(ai_router)
+app.include_router(agent_router)
 app.include_router(jobs_router)
 app.add_exception_handler(RateLimitExceeded,_rate_limit_exceeded_handler)
 app.add_middleware(CORSMiddleware,allow_origins=settings.cors_origins,allow_credentials=False,allow_methods=["GET","POST","OPTIONS"],allow_headers=["Authorization","Content-Type"])
