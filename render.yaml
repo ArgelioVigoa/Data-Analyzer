@@ -24,3 +24,9 @@ services:
         value: 25
       - key: RATE_LIMIT
         value: 30/minute
+      - key: KAGGLE_USERNAME
+        sync: false
+      - key: KAGGLE_API_TOKEN
+        sync: false
+      - key: KAGGLE_CLI_TIMEOUT_SECONDS
+        value: 300
