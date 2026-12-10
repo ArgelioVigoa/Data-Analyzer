@@ -13,7 +13,7 @@ import { SUPABASE_CONFIG } from "../config/supabase.js";
 const supabaseAuth = new SupabaseAuthClient({ url: SUPABASE_CONFIG.url, publishableKey: SUPABASE_CONFIG.publishableKey });
 let supabaseJobs = null;
 
-function authPanel(initialMode = "login", initialNotice = "") {
+function authPanel(initialMode = "login", initialNotice = "", onDismiss = () => {}) {
   const panel = el("div", { class: "box nr-supabase-auth", style: "max-width:560px" });
   let mode = initialMode === "signup" ? "signup" : "login";
   const renderAuth = async (notice = "") => {
@@ -32,13 +32,13 @@ function authPanel(initialMode = "login", initialNotice = "") {
       });
       clear(panel);
       panel.append(
-        el("h3", { text: "Sesión iniciada" }),
-        el("p", { text: user.email || "Cuenta autenticada" }),
-        el("p", { class: "mu", text: "Tu cuenta está conectada. El envío de trabajos remotos a Kaggle se habilitará cuando terminemos esa integración." }),
-        el("button", { class: "g", type: "button", onclick: async () => {
-          try { await supabaseAuth.signOut(); supabaseJobs = null; mode = "login"; globalThis.dispatchEvent(new Event("da-auth-change")); renderAuth("Has cerrado sesión."); }
-          catch (error) { status.textContent = error.message; }
-        } }, "Cerrar sesión")
+        el("div", { class: "da-auth-success", role: "status", "aria-live": "polite" },
+          el("div", { class: "da-auth-success-icon", "aria-hidden": "true", text: "✓" }),
+          el("h3", { text: "Sesión iniciada correctamente" }),
+          el("p", { text: user.email || "Tu cuenta está activa." }),
+          el("p", { class: "mu", text: "Ya puedes continuar en Data Analyzer." }),
+          el("button", { type: "button", class: "da-account-button da-account-register", onclick: onDismiss }, "OK")
+        )
       );
       return;
     }
@@ -190,21 +190,44 @@ export function mountAccountControls(container) {
   document.body.append(dialog);
   const open = (mode, notice = "") => {
     clear(dialogBody);
-    dialogBody.append(close, authPanel(mode, notice));
+    dialogBody.append(close, authPanel(mode, notice, () => dialog.close()));
     if (!dialog.open) dialog.showModal();
   };
+  let menuOpen = false;
   const refresh = async () => {
     const user = await supabaseAuth.getUser().catch(() => null);
     clear(container);
     if (user) {
-      container.append(
-        el("span", { class: "da-account-email", text: user.email || "Cuenta activa", title: user.email || "Cuenta activa" }),
-        el("button", { type: "button", class: "g da-account-button", onclick: async () => {
-          try { await supabaseAuth.signOut(); supabaseJobs = null; refresh(); }
-          catch (error) { open("login"); }
-        } }, "Cerrar sesión")
-      );
+      const displayName = user.user_metadata?.full_name || user.user_metadata?.name || user.email || "Mi cuenta";
+      const shortName = displayName.includes("@") ? displayName.split("@")[0] : displayName;
+      const trigger = el("button", {
+        type: "button", class: "da-account-button da-user-trigger",
+        "aria-haspopup": "menu", "aria-expanded": String(menuOpen),
+        "aria-label": "Cuenta de " + displayName,
+        onclick: () => { menuOpen = !menuOpen; refresh(); }
+      }, el("span", { class: "da-user-avatar", "aria-hidden": "true", text: "👤" }),
+         el("span", { class: "da-user-name", text: shortName, title: displayName }));
+      container.append(trigger);
+      if (menuOpen) {
+        const menu = el("div", { class: "da-account-menu", role: "menu" },
+          el("div", { class: "da-account-menu-user", text: displayName, title: displayName }),
+          el("button", { type: "button", class: "da-account-menu-logout", role: "menuitem", onclick: async () => {
+            try {
+              await supabaseAuth.signOut();
+              supabaseJobs = null;
+              menuOpen = false;
+              globalThis.dispatchEvent(new Event("da-auth-change"));
+              await refresh();
+            } catch (error) {
+              menuOpen = false;
+              open("login", error.message || "No se pudo cerrar la sesión.");
+            }
+          } }, "Cerrar sesión")
+        );
+        container.append(menu);
+      }
     } else {
+      menuOpen = false;
       container.append(
         el("button", { type: "button", class: "g da-account-button", onclick: () => open("login") }, "Iniciar sesión"),
         el("button", { type: "button", class: "da-account-button da-account-register", onclick: () => open("signup") }, "Registrarse")
@@ -213,6 +236,7 @@ export function mountAccountControls(container) {
   };
   dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
   dialog.addEventListener("cancel", () => clear(dialogBody));
+  document.addEventListener("click", (event) => { if (menuOpen && !container.contains(event.target)) { menuOpen = false; refresh(); } });
   globalThis.addEventListener("da-auth-change", refresh);
   refresh();
   if (callback?.error) open("login", `No se pudo confirmar el correo: ${callback.error}`);
