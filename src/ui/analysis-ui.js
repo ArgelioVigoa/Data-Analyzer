@@ -9,9 +9,28 @@ import { MOCK_BANNER } from "../ai-core/providers/mock-provider.js";
 import { SupabaseAuthClient } from "../services/supabase-auth-client.js";
 import { SupabaseJobsClient } from "../services/supabase-jobs-client.js";
 import { SUPABASE_CONFIG } from "../config/supabase.js";
+import { mountKaggleTestPanel } from "./kaggle-test-panel.js";
 
 const supabaseAuth = new SupabaseAuthClient({ url: SUPABASE_CONFIG.url, publishableKey: SUPABASE_CONFIG.publishableKey });
 let supabaseJobs = null;
+
+async function getSupabaseJobsClient() {
+  const user = await supabaseAuth.getUser();
+  const session = supabaseAuth.session;
+  if (!user || !session?.access_token) {
+    throw new Error("Inicia sesión desde la esquina superior derecha antes de enviar un trabajo a Kaggle.");
+  }
+  if (!supabaseJobs) {
+    supabaseJobs = new SupabaseJobsClient({
+      supabaseUrl: SUPABASE_CONFIG.url,
+      anonKey: SUPABASE_CONFIG.publishableKey,
+      accessToken: session.access_token
+    });
+  } else {
+    supabaseJobs.setAccessToken(session.access_token);
+  }
+  return supabaseJobs;
+}
 
 function authPanel(initialMode = "login", initialNotice = "", onDismiss = () => {}) {
   const panel = el("div", { class: "box nr-supabase-auth", style: "max-width:560px" });
@@ -119,13 +138,18 @@ function navigateView(view, chart=ui.chart) {
 const back = (to, label) => el("button", { class: "g nr-back", onclick: () => { if (!globalThis.AppNavigation?.back?.()) navigateView(to); } }, `← ${label}`);
 
 function viewEntry() {
-  return el("div", { class: "nr-entry" },
+  const wrap = el("div", { class: "nr-entry" });
+  wrap.append(
     el("p", { class: "mu", text: "Elija cómo quiere trabajar. Ambos flujos usan los mismos datos, el mismo motor de gráficos y las mismas estadísticas." }),
     el("div", { class: "nr-modes" },
       el("button", { class: "mode-card manual", id: "modeManual", onclick: () => navigateView("manual") }, el("span", { class: "mc-ic", "aria-hidden": "true", text: "📈" }), el("h3", { text: "Analizar Manualmente" }), el("p", { text: "Elija un gráfico del catálogo, aporte sus datos (archivo GEANT4, simulación demostrativa o tabla editable) y configure los indicadores estadísticos." }), el("span", { class: "bd b1", text: "Disponible · no requiere IA ni cuenta" })),
-      el("button", { class: "mode-card ai", id: "modeAI", onclick: () => navigateView("ai") }, el("span", { class: "mc-ic", "aria-hidden": "true", text: "🧠" }), el("h3", { text: "Analizar con asistencia de IA" }), el("p", { text: "Sección del futuro agente científico: carga de archivo, contexto científico y conversaciones. La entrevista y el proveedor de IA aún no están implementados." }), el("span", { class: "bd b2", text: "Estructura preparada · IA no conectada" }))));
+      el("button", { class: "mode-card ai", id: "modeAI", onclick: () => navigateView("ai") }, el("span", { class: "mc-ic", "aria-hidden": "true", text: "🧠" }), el("h3", { text: "Analizar con asistencia de IA" }), el("p", { text: "Sección del futuro agente científico: carga de archivo, contexto científico y conversaciones. La entrevista y el proveedor de IA aún no están implementados." }), el("span", { class: "bd b2", text: "Estructura preparada · IA no conectada" })))
+  );
+  const kaggleHost = el("div");
+  ui.panel = mountKaggleTestPanel(kaggleHost, { getJobsClient: getSupabaseJobsClient });
+  wrap.append(kaggleHost);
+  return wrap;
 }
-
 function viewManual() {
   const wrap = el("div", { class: "nr-manual" }, back("entry", "Modos de análisis"),
     el("h3", { text: "Catálogo de gráficos" }),
