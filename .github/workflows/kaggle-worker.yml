@@ -14,10 +14,6 @@ on:
         options:
           - monte_carlo_pi
           - descriptive_statistics
-      payload_json:
-        description: Validated JSON payload
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -52,7 +48,6 @@ jobs:
         env:
           DA_JOB_ID: ${{ inputs.job_id }}
           DA_JOB_TYPE: ${{ inputs.job_type }}
-          DA_PAYLOAD_JSON: ${{ inputs.payload_json }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
