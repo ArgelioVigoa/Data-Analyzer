@@ -3,7 +3,7 @@ import {parseCSV,rowsToObjects} from "./io/csv.js";
 import {describe} from "./analysis/statistics.js";
 import {algorithmRegistry} from "./quantum/algorithm-registry.js";
 import {BackendClient} from "./services/backend-client.js";
-import {DataAnalyzerUI} from "./ui/analysis-ui.js";
+import {DataAnalyzerUI, mountAccountPanel} from "./ui/analysis-ui.js";
 import {dataSourceManager} from "./data/data-source-manager.js";
 import {runAnalysis} from "./analysis/neutron-service.js";
 import {AICore} from "./ai-core/index.js";
@@ -14,3 +14,6 @@ globalThis.DataAnalyzerUI=DataAnalyzerUI;
 globalThis.AppNavigation?.refresh?.();
 
 document.documentElement.dataset.dataAnalyzerCore="loaded";
+
+/* Make Supabase account access visible directly on the home screen. */
+mountAccountPanel(document.getElementById("homeAuthRoot"));
