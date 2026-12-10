@@ -46,9 +46,14 @@ class ProviderUnavailable(RuntimeError):
 
 async def generate_with_provider(provider: ProviderConfig, *, messages: list[dict[str, str]], context: dict[str, Any]) -> dict[str, Any]:
     system_context = "Contexto científico resumido (datos seleccionados por el usuario):\\n" + __import__("json").dumps(context, ensure_ascii=False)
+    provider_messages = list(messages)
+    if provider_messages and provider_messages[0].get("role") == "system":
+        provider_messages[0] = {**provider_messages[0], "content": provider_messages[0]["content"] + "\\n\\n" + system_context}
+    else:
+        provider_messages.insert(0, {"role": "system", "content": system_context})
     payload = {
         "model": provider.model,
-        "messages": [*messages, {"role": "system", "content": system_context}],
+        "messages": provider_messages,
         "temperature": 0.2,
         "stream": False,
     }
