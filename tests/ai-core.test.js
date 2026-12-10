@@ -47,9 +47,9 @@ test("conversation manager: limits, close/resume, validation", async () => {
 test("prompt manager renders versioned templates and rejects missing variables", () => {
   const p = new PromptManager(); assert.match(p.render("system.scientific-assistant/v0", { language: "es" }), /EXCLUSIVAMENTE el contexto/); assert.throws(() => p.render("system.scientific-assistant/v0", {}), /Falta la variable/); assert.throws(() => p.register("mal-id", "x"), /nombre\/vN/);
 });
-test("AI Core never ships a real provider in this stage", async () => {
+test("AI Core only ships a backend adapter; real provider endpoints and secrets stay server-side", async () => {
   const fs = await import("node:fs"), path = await import("node:path"), dir = "src/ai-core/providers";
-  assert.deepEqual(fs.readdirSync(dir), ["mock-provider.js"]);
+  assert.deepEqual(fs.readdirSync(dir).sort(), ["backend-agent-provider.js", "mock-provider.js"]);
   const all = ["src/ai-core", "src/ui"].flatMap(d => fs.existsSync(d) ? fs.readdirSync(d, { recursive: true }).filter(f => f.endsWith(".js")).map(f => path.join(d, f)) : []);
   for (const f of all) assert.ok(!/(generativelanguage\.googleapis|api\.groq\.com|openrouter\.ai|localhost:11434|api\.openai\.com)/.test(fs.readFileSync(f, "utf8")), `${f} must not reference a real AI endpoint`);
 });
