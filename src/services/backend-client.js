@@ -62,6 +62,8 @@ export class BackendClient{
  listJobs({signal}={}){return this.request("/api/v1/jobs",{signal})}
  getJob(id,{signal}={}){return this.request(`/api/v1/jobs/${encodeURIComponent(id)}`,{signal})}
  aiProviders({signal}={}){return this.request("/api/v1/ai/providers",{signal,auth:false})}
+ agentStatus({signal}={}){return this.request("/api/v1/agent/status",{signal})}
+ agentChat(payload,{signal}={}){return this.request("/api/v1/agent/chat",{method:"POST",body:payload,signal})}
  exportPdf(report,{signal}={}){
   return this.request("/api/v1/reports/pdf",{method:"POST",body:report,signal,responseType:"blob"});
  }
