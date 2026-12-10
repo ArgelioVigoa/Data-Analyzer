@@ -92,7 +92,6 @@ Deno.serve(async (request: Request) => {
       inputs: {
         job_id: job.id,
         job_type: jobType,
-        payload_json: JSON.stringify(payload),
       },
     }),
   });
