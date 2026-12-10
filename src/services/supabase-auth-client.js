@@ -44,8 +44,35 @@ export class SupabaseAuthClient {
     }
     return data;
   }
+  consumeAuthCallback() {
+    if (!globalThis.location) return null;
+    const url = new URL(globalThis.location.href);
+    const params = new URLSearchParams(url.hash.replace(/^#/, ""));
+    const accessToken = params.get("access_token");
+    const refreshToken = params.get("refresh_token");
+    const errorDescription = params.get("error_description") || url.searchParams.get("error_description");
+    if (accessToken && refreshToken) {
+      const expiresIn = Number(params.get("expires_in") || 3600);
+      this.saveSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        token_type: params.get("token_type") || "bearer",
+        expires_in: expiresIn,
+        expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+        user: null
+      });
+      globalThis.history?.replaceState?.(null, "", url.pathname + url.search);
+      return { type: params.get("type") || "callback", error: null };
+    }
+    if (errorDescription) {
+      globalThis.history?.replaceState?.(null, "", url.pathname);
+      return { type: "error", error: decodeURIComponent(errorDescription.replace(/\+/g, " ")) };
+    }
+    return null;
+  }
   async signUp(email, password) {
-    const data = await this.request("/signup", { method: "POST", body: { email, password } });
+    const redirectTo = "https://argeliovigoa.github.io/Data-Analyzer/";
+    const data = await this.request(`/signup?redirect_to=${encodeURIComponent(redirectTo)}`, { method: "POST", body: { email, password } });
     if (data?.access_token) this.saveSession(data);
     return data;
   }
