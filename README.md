@@ -25,3 +25,9 @@ La entrada **Seleccionar archivo para analizar** ofrece dos flujos: *Analizar Ma
 
 Pruebas: `npm test` · `cd backend && pytest -q` · `npm run check`.
 
+
+## Scientific Agent (initial hybrid + supervised architecture)
+
+The initial agent backend is available under `backend/app/agent/`. It supports an optional local Ollama endpoint and an optional cloud OpenAI-compatible endpoint, with configurable local-first/cloud-first fallback. The authenticated API is `GET /api/v1/agent/status` and `POST /api/v1/agent/chat`. Browser code uses the `BackendAgentProvider` adapter; provider credentials remain server-side.
+
+The first milestone is deliberately supervised: it can converse and propose next steps, but it does not execute tools or arbitrary code. No real model is enabled until provider environment variables are configured. See [docs/SCIENTIFIC_AGENT_ARCHITECTURE.md](docs/SCIENTIFIC_AGENT_ARCHITECTURE.md) and [backend/.env.agent.example](backend/.env.agent.example).
