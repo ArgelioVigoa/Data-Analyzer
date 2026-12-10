@@ -1,0 +1,4 @@
+project_id = "data-analyzer"
+
+[functions.data-analyzer]
+verify_jwt = true
