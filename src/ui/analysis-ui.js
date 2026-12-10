@@ -13,9 +13,9 @@ import { SUPABASE_CONFIG } from "../config/supabase.js";
 const supabaseAuth = new SupabaseAuthClient({ url: SUPABASE_CONFIG.url, publishableKey: SUPABASE_CONFIG.publishableKey });
 let supabaseJobs = null;
 
-function authPanel() {
+function authPanel(initialMode = "login") {
   const panel = el("div", { class: "box nr-supabase-auth", style: "max-width:560px" });
-  let mode = "login";
+  let mode = initialMode === "signup" ? "signup" : "login";
   const renderAuth = async (notice = "") => {
     clear(panel);
     panel.append(el("h3", { text: "Tu cuenta de Data Analyzer" }));
@@ -36,7 +36,7 @@ function authPanel() {
         el("p", { text: user.email || "Cuenta autenticada" }),
         el("p", { class: "mu", text: "Tu cuenta está conectada. El envío de trabajos remotos a Kaggle se habilitará cuando terminemos esa integración." }),
         el("button", { class: "g", type: "button", onclick: async () => {
-          try { await supabaseAuth.signOut(); supabaseJobs = null; mode = "login"; renderAuth("Has cerrado sesión."); }
+          try { await supabaseAuth.signOut(); supabaseJobs = null; mode = "login"; globalThis.dispatchEvent(new Event("da-auth-change")); renderAuth("Has cerrado sesión."); }
           catch (error) { status.textContent = error.message; }
         } }, "Cerrar sesión")
       );
@@ -72,11 +72,13 @@ function authPanel() {
         if (mode === "login") {
           await supabaseAuth.signIn(email.value.trim(), password.value);
           password.value = "";
+          globalThis.dispatchEvent(new Event("da-auth-change"));
           await renderAuth("Acceso correcto.");
         } else {
           const result = await supabaseAuth.signUp(email.value.trim(), password.value);
           password.value = "";
           if (result?.access_token) {
+            globalThis.dispatchEvent(new Event("da-auth-change"));
             await renderAuth("Cuenta creada correctamente.");
           } else {
             mode = "login";
@@ -177,10 +179,41 @@ function viewAI() {
 }
 
 function render() { if (!root) return; ui.panel?.destroy?.(); ui.panel = null; clear(root); root.append(ui.view === "manual" ? viewManual() : ui.view === "workspace" ? viewWorkspace() : ui.view === "ai" ? viewAI() : viewEntry()); }
-export function mountAccountPanel(container) {
+export function mountAccountControls(container) {
   if (!container) return;
-  clear(container);
-  container.append(authPanel());
+  const dialog = el("dialog", { class: "da-auth-dialog", "aria-label": "Cuenta de Data Analyzer" });
+  const dialogBody = el("div", { class: "da-auth-dialog-body" });
+  const close = el("button", { type: "button", class: "g da-auth-close", "aria-label": "Cerrar ventana", onclick: () => dialog.close() }, "×");
+  dialogBody.append(close);
+  dialog.append(dialogBody);
+  document.body.append(dialog);
+  const open = (mode) => {
+    clear(dialogBody);
+    dialogBody.append(close, authPanel(mode));
+    if (!dialog.open) dialog.showModal();
+  };
+  const refresh = async () => {
+    const user = await supabaseAuth.getUser().catch(() => null);
+    clear(container);
+    if (user) {
+      container.append(
+        el("span", { class: "da-account-email", text: user.email || "Cuenta activa", title: user.email || "Cuenta activa" }),
+        el("button", { type: "button", class: "g da-account-button", onclick: async () => {
+          try { await supabaseAuth.signOut(); supabaseJobs = null; refresh(); }
+          catch (error) { open("login"); }
+        } }, "Cerrar sesión")
+      );
+    } else {
+      container.append(
+        el("button", { type: "button", class: "g da-account-button", onclick: () => open("login") }, "Iniciar sesión"),
+        el("button", { type: "button", class: "da-account-button da-account-register", onclick: () => open("signup") }, "Registrarse")
+      );
+    }
+  };
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener("cancel", () => clear(dialogBody));
+  globalThis.addEventListener("da-auth-change", refresh);
+  refresh();
 }
 
 export const DataAnalyzerUI = { show() { root = document.getElementById("analysisRoot"); ui.view = "entry"; ui.chart=null; ui.source="geant4"; render(); }, restore(state) { root=document.getElementById("analysisRoot"); if(!state)return; ui.view=state.view||"entry"; ui.chart=state.chart??null; ui.source=state.source||"geant4"; render(); }, _state: ui };
