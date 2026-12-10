@@ -29,6 +29,7 @@ def test_supervised_policy_fails_closed():
         require_approval(approved=False, tool_name="disabled-tool")
 
 def test_hybrid_provider_falls_back_from_local_to_cloud(monkeypatch):
+    monkeypatch.setenv("AI_HYBRID_PREFERENCE", "local_first")
     monkeypatch.setenv("AI_LOCAL_MODEL", "local-model")
     monkeypatch.setenv("AI_CLOUD_BASE_URL", "https://example.invalid/v1")
     monkeypatch.setenv("AI_CLOUD_MODEL", "cloud-model")
