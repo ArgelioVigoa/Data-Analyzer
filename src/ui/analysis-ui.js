@@ -6,6 +6,56 @@ import { mountResultPanel, state as rstate } from "./result-panel.js";
 import { mountGeant4Loader, mountDemoPanel, mountManualTable } from "./source-panels.js";
 import { AICore } from "../ai-core/index.js";
 import { MOCK_BANNER } from "../ai-core/providers/mock-provider.js";
+import { SupabaseAuthClient } from "../services/supabase-auth-client.js";
+import { SupabaseJobsClient } from "../services/supabase-jobs-client.js";
+import { SUPABASE_CONFIG } from "../config/supabase.js";
+
+const supabaseAuth = new SupabaseAuthClient({ url: SUPABASE_CONFIG.url, publishableKey: SUPABASE_CONFIG.publishableKey });
+let supabaseJobs = null;
+
+function authPanel() {
+  const panel = el("div", { class: "box nr-supabase-auth" });
+  const renderAuth = async () => {
+    clear(panel);
+    const user = await supabaseAuth.getUser();
+    if (user) {
+      supabaseJobs = new SupabaseJobsClient({
+        supabaseUrl: SUPABASE_CONFIG.url,
+        anonKey: SUPABASE_CONFIG.publishableKey,
+        accessToken: supabaseAuth.session?.access_token
+      });
+      panel.append(
+        el("h3", { text: "Supabase · sesión activa" }),
+        el("p", { class: "mu", text: `Sesión iniciada como ${user.email || "usuario autenticado"}.` }),
+        el("p", { class: "mu", text: "La autenticación está conectada. El envío de trabajos remotos se habilitará en el siguiente paso." }),
+        el("button", { class: "g", onclick: async () => { await supabaseAuth.signOut(); supabaseJobs = null; renderAuth(); } }, "Cerrar sesión")
+      );
+      return;
+    }
+    supabaseJobs = null;
+    const email = el("input", { type: "email", autocomplete: "username", placeholder: "Correo electrónico", "aria-label": "Correo electrónico" });
+    const password = el("input", { type: "password", autocomplete: "current-password", placeholder: "Contraseña de Supabase", "aria-label": "Contraseña de Supabase" });
+    const status = el("p", { class: "mu", role: "status" });
+    const submit = el("button", { onclick: async () => {
+      submit.disabled = true; status.textContent = "Conectando con Supabase…";
+      try {
+        await supabaseAuth.signIn(email.value.trim(), password.value);
+        password.value = "";
+        await renderAuth();
+      } catch (error) {
+        status.textContent = `No se pudo iniciar sesión: ${error.message}`;
+      } finally { submit.disabled = false; }
+    } }, "Iniciar sesión");
+    panel.append(
+      el("h3", { text: "Conectar con Supabase" }),
+      el("p", { class: "mu", text: "Inicia sesión con el usuario que acabas de crear. Tus credenciales se envían directamente a Supabase; Data Analyzer no las guarda." }),
+      email, password, submit, status
+    );
+  };
+  renderAuth();
+  return panel;
+}
+
 
 const ui = { view: "entry", chart: null, source: "geant4", panel: null, ai: AICore.withMock() };
 let root = null;
@@ -19,6 +69,7 @@ const back = (to, label) => el("button", { class: "g nr-back", onclick: () => { 
 
 function viewEntry() {
   return el("div", { class: "nr-entry" },
+    authPanel(),
     el("p", { class: "mu", text: "Elija cómo quiere trabajar. Ambos flujos usan los mismos datos, el mismo motor de gráficos y las mismas estadísticas." }),
     el("div", { class: "nr-modes" },
       el("button", { class: "mode-card manual", id: "modeManual", onclick: () => navigateView("manual") }, el("span", { class: "mc-ic", "aria-hidden": "true", text: "📈" }), el("h3", { text: "Analizar Manualmente" }), el("p", { text: "Elija un gráfico del catálogo, aporte sus datos (archivo GEANT4, simulación demostrativa o tabla editable) y configure los indicadores estadísticos." }), el("span", { class: "bd b1", text: "Disponible · no requiere IA ni cuenta" })),
