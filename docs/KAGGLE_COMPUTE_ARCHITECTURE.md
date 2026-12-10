@@ -15,7 +15,9 @@ recibe el resultado mediante la API normal de Data Analyzer.
 1. El usuario autenticado solicita `POST /api/v1/jobs` e indica `execution_provider`.
 2. Pydantic valida el contrato; el router comprueba límites y la lista permitida.
 3. Para `execution_provider="kaggle"`, el backend guarda el trabajo y envía un kernel
-   privado único con `kaggle kernels push`.
+   privado único con `kaggle kernels push`. El payload JSON se incorpora como dato
+   literal dentro del runner fijo, evitando depender de archivos auxiliares que el
+   envío del script no garantice incluir.
 4. El backend guarda el identificador remoto dentro de los metadatos internos del trabajo.
 5. El cliente consulta `GET /api/v1/jobs/{id}`; el backend pregunta por el estado remoto.
 6. Al completarse, el backend descarga y valida `result.json`, y persiste el resultado
