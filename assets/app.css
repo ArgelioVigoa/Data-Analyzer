@@ -200,3 +200,20 @@ main{margin-left:220px!important;max-width:none!important;padding:84px 28px 48px
 /* Explicit visibility safeguard for the global account actions */
 .bar #accountControls{display:flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:35;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px;margin-left:0}
 .bar #accountControls .da-account-button{display:inline-flex!important;visibility:visible!important;align-items:center;justify-content:center;min-height:36px}
+
+/* Menú de cuenta: avatar y desplegable de cierre de sesión. */
+.bar #accountControls{position:relative}
+.da-user-trigger{display:inline-flex;align-items:center;gap:8px;max-width:220px}
+.da-user-avatar{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;background:rgba(0,229,255,.16);font-size:14px}
+.da-user-name{max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.da-account-menu{position:absolute;right:0;top:calc(100% + 9px);z-index:80;min-width:190px;padding:8px;border:1px solid rgba(0,229,255,.38);border-radius:11px;background:#0b1020;box-shadow:0 16px 42px rgba(0,0,0,.55)}
+.da-account-menu-user{padding:9px 10px;color:var(--mu);font-size:11px;overflow-wrap:anywhere;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:6px}
+.da-account-menu-logout{display:block;width:100%;padding:10px;text-align:left;border:1px solid rgba(255,138,122,.3);border-radius:7px;background:rgba(255,138,122,.08);color:#ffd5ce;font-weight:700;cursor:pointer}
+.da-account-menu-logout:hover{background:rgba(255,138,122,.18)}
+.da-auth-success{text-align:center;padding:20px 8px 8px}
+.da-auth-success-icon{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.5);color:#4ade80;font-size:28px;font-weight:800}
+.da-auth-success h3{padding:0!important;margin:8px 0}
+.da-auth-success p{overflow-wrap:anywhere}
+.da-auth-success button{min-width:100px;margin-top:10px}
+@media(max-width:760px){.da-user-trigger{max-width:145px}.da-user-name{max-width:92px}}
+@media(max-width:480px){.da-user-trigger{max-width:105px;gap:4px}.da-user-name{max-width:65px}}
