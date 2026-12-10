@@ -31,7 +31,7 @@ def validate_context(context: Any, *, max_chars: int = 6000) -> dict:
 
 def require_approval(*, approved: bool, tool_name: str) -> None:
     """Fail closed: no tool can execute without explicit approval and allow-listing."""
-    if tool_name not in ALLOWED_TOOL_NAMES:
-        raise PermissionError(f"La herramienta «{tool_name}» no está habilitada en esta versión.")
     if approved is not True:
         raise PermissionError("Se requiere aprobación explícita del usuario.")
+    if tool_name not in ALLOWED_TOOL_NAMES:
+        raise PermissionError(f"La herramienta «{tool_name}» no está habilitada en esta versión.")
