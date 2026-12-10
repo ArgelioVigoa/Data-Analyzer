@@ -8,3 +8,4 @@ export { processResponse } from "./response-processor.js";
 export { ConversationManager, MemoryConversationStore } from "./conversation-manager.js";
 export { AICore } from "./ai-core.js";
 export { BackendConversationStore } from "./backend-conversation-store.js";
+export { BackendAgentProvider } from "./providers/backend-agent-provider.js";
