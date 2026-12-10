@@ -40,10 +40,31 @@ def supabase_patch(job_id: str, values: dict[str, Any]) -> None:
         raise RuntimeError(f"Could not update the job record (HTTP {exc.code})") from exc
 
 
+def supabase_get_job(job_id: str) -> dict[str, Any]:
+    base = os.environ["SUPABASE_URL"].rstrip("/")
+    key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    request = urllib.request.Request(
+        f"{base}/rest/v1/data_analyzer_jobs?id=eq.{job_id}&select=id,job_type,payload",
+        headers={"apikey": key, "Authorization": f"Bearer {key}"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            rows = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.HTTPError, json.JSONDecodeError) as exc:
+        raise RuntimeError("Could not retrieve the queued job from Supabase") from exc
+    if not isinstance(rows, list) or len(rows) != 1:
+        raise RuntimeError("The queued job was not found in Supabase")
+    return rows[0]
+
+
 def main() -> int:
     job_id = os.environ["DA_JOB_ID"]
-    job_type = os.environ["DA_JOB_TYPE"]
-    payload = json.loads(os.environ["DA_PAYLOAD_JSON"])
+    requested_type = os.environ["DA_JOB_TYPE"]
+    job = supabase_get_job(job_id)
+    job_type = job["job_type"]
+    payload = job["payload"]
+    if job_type != requested_type:
+        raise ValueError("Workflow input does not match the stored job type")
     if job_type not in {"monte_carlo_pi", "descriptive_statistics"}:
         raise ValueError("Job type is not allow-listed")
     if not os.getenv("SUPABASE_URL") or not os.getenv("SUPABASE_SERVICE_ROLE_KEY"):
